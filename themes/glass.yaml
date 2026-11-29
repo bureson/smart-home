@@ -1,0 +1,30 @@
+Glass:
+  # Shared by both modes
+  ha-card-border-radius: "16px"
+  ha-card-border-width: "1px"
+  ha-card-backdrop-filter: "blur(16px)"
+  mush-control-border-radius: "12px"
+  mush-chip-border-radius: "18px"
+
+  modes:
+    dark:
+      lovelace-background: "radial-gradient(circle at 15% 0%, #252b3d 0, transparent 55%), radial-gradient(circle at 90% 100%, #1d2a33 0, transparent 55%), #121419"
+      ha-card-background: "rgba(255, 255, 255, 0.05)"
+      ha-card-border-color: "rgba(255, 255, 255, 0.1)"
+      ha-card-box-shadow: "0 4px 16px rgba(0, 0, 0, 0.25)"
+      primary-text-color: "#ffffff"
+      secondary-text-color: "rgba(255, 255, 255, 0.72)"
+      primary-background-color: "#121419"
+      app-header-background-color: "rgba(18, 20, 25, 0.6)"
+      app-header-text-color: "#ffffff"
+
+    light:
+      lovelace-background: "radial-gradient(circle at 15% 0%, #e4e6f2 0, transparent 55%), radial-gradient(circle at 90% 100%, #e0ebee 0, transparent 55%), #f1f2f5"
+      ha-card-background: "rgba(255, 255, 255, 0.6)"
+      ha-card-border-color: "rgba(255, 255, 255, 0.9)"
+      ha-card-box-shadow: "0 4px 14px rgba(40, 45, 70, 0.08)"
+      primary-text-color: "#1c1e2a"
+      secondary-text-color: "#4d5160"
+      primary-background-color: "#f1f2f5"
+      app-header-background-color: "rgba(241, 242, 245, 0.7)"
+      app-header-text-color: "#1c1e2a"

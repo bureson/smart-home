@@ -1,0 +1,47 @@
+# Colours and type taken from www.ondrejbures.com
+Night Sky:
+  # Type. The fonts must also be loaded as a dashboard resource (type: css):
+  # https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap
+  primary-font-family: "'Space Grotesk', 'Segoe UI', sans-serif"
+  ha-font-family-body: "'Space Grotesk', 'Segoe UI', sans-serif"
+  ha-font-family-heading: "'Space Grotesk', 'Segoe UI', sans-serif"
+  ha-font-family-code: "'IBM Plex Mono', monospace"
+
+  # Accent
+  primary-color: "#e8c15a"
+  accent-color: "#e8c15a"
+  state-icon-color: "#ece5c3"
+
+  # Text
+  primary-text-color: "#ece5c3"
+  secondary-text-color: "rgba(236, 229, 195, 0.62)"
+  text-primary-color: "#080d18"
+  disabled-text-color: "rgba(236, 229, 195, 0.35)"
+
+  # Backgrounds
+  lovelace-background: "radial-gradient(700px 300px at 50% 0, rgba(232, 193, 90, 0.05), transparent), linear-gradient(160deg, #080d18 0%, #0b1426 55%, #0d1a33 100%) fixed"
+  primary-background-color: "#080d18"
+  secondary-background-color: "#0b1426"
+  card-background-color: "#0f1828"
+  divider-color: "rgba(236, 229, 195, 0.14)"
+  sidebar-background-color: "#080d18"
+  sidebar-text-color: "#ece5c3"
+  sidebar-icon-color: "rgba(236, 229, 195, 0.62)"
+  sidebar-selected-icon-color: "#e8c15a"
+  sidebar-selected-text-color: "#f4efd9"
+  app-header-background-color: "#080d18"
+  app-header-text-color: "#f4efd9"
+
+  # Cards
+  ha-card-background: "rgba(236, 229, 195, 0.05)"
+  ha-card-border-color: "rgba(236, 229, 195, 0.14)"
+  ha-card-border-width: "1px"
+  ha-card-border-radius: "14px"
+  ha-card-box-shadow: "none"
+
+  # Mushroom
+  mush-control-border-radius: "10px"
+  mush-chip-border-radius: "999px"
+  mush-rgb-amber: "232, 193, 90"
+  mush-rgb-green: "143, 201, 160"
+  mush-rgb-deep-orange: "240, 140, 90"

@@ -1,0 +1,245 @@
+title: Home
+views:
+  - title: Home
+    path: home
+    icon: mdi:home
+    type: sections
+    max_columns: 4
+    sections:
+      # Greeting + quick status
+      - type: grid
+        column_span: 4
+        cards:
+          - type: custom:mushroom-template-card
+            primary: >-
+              {% set h = now().hour %}
+              {% if h < 5 %}Good night{% elif h < 12 %}Good morning{% elif h < 18 %}Good afternoon{% else %}Good evening{% endif %}, {{ user }}
+            secondary: >-
+              {% set n = states.light | selectattr('state', 'eq', 'on') | list | count %}
+              {{ now().strftime('%A, %d %B') }} · {{ 'All lights are off' if n == 0 else n ~ ' light' ~ ('s' if n > 1 else '') ~ ' on' }}
+            icon: mdi:home-heart
+            icon_color: amber
+            layout: horizontal
+            multiline_secondary: false
+            tap_action:
+              action: none
+            grid_options:
+              columns: full
+          - type: custom:mushroom-chips-card
+            alignment: start
+            grid_options:
+              columns: full
+            chips:
+              - type: weather
+                entity: weather.forecast_home
+                show_conditions: true
+                show_temperature: true
+              - type: template
+                icon: mdi:lightbulb-group
+                icon_color: amber
+                content: All on
+                tap_action:
+                  action: perform-action
+                  perform_action: light.turn_on
+                  target:
+                    entity_id:
+                      - light.living_room
+                      - light.office
+                      - light.bedroom
+              - type: template
+                icon: mdi:lightbulb-group-off
+                icon_color: blue-grey
+                content: All off
+                tap_action:
+                  action: perform-action
+                  perform_action: light.turn_off
+                  target:
+                    entity_id:
+                      - light.living_room
+                      - light.office
+                      - light.bedroom
+              - type: template
+                icon: mdi:weather-night
+                icon_color: deep-purple
+                content: Evening
+                tap_action:
+                  action: perform-action
+                  perform_action: light.turn_on
+                  target:
+                    entity_id:
+                      - light.living_room
+                      - light.office
+                      - light.bedroom
+                  data:
+                    brightness_pct: 30
+                    rgb_color: [255, 120, 40]
+                    transition: 2
+
+      - type: grid
+        cards:
+          - type: custom:mushroom-title-card
+            title: Living room
+            grid_options:
+              columns: full
+          - type: custom:mushroom-light-card
+            entity: light.living_room
+            name: Light strip
+            icon: mdi:led-strip-variant
+            layout: horizontal
+            use_light_color: true
+            show_brightness_control: true
+            show_color_control: true
+            show_color_temp_control: true
+            collapsible_controls: false
+            grid_options:
+              columns: full
+          - type: custom:mushroom-climate-card
+            entity: climate.living_room
+            name: Thermostat
+            layout: horizontal
+            show_temperature_control: true
+            collapsible_controls: false
+            hvac_modes:
+              - heat
+              - "off"
+            grid_options:
+              columns: full
+
+      - type: grid
+        cards:
+          - type: custom:mushroom-title-card
+            title: Office
+            grid_options:
+              columns: full
+          - type: custom:mushroom-light-card
+            entity: light.office
+            name: Iris
+            icon: mdi:lamp
+            layout: horizontal
+            use_light_color: true
+            show_brightness_control: true
+            show_color_control: true
+            show_color_temp_control: true
+            collapsible_controls: false
+            grid_options:
+              columns: full
+          - type: custom:mushroom-climate-card
+            entity: climate.office
+            name: Thermostat
+            layout: horizontal
+            show_temperature_control: true
+            collapsible_controls: false
+            hvac_modes:
+              - heat
+              - "off"
+            grid_options:
+              columns: full
+
+      - type: grid
+        cards:
+          - type: custom:mushroom-title-card
+            title: Bedroom
+            grid_options:
+              columns: full
+          - type: custom:mushroom-light-card
+            entity: light.bedroom
+            name: Light strip
+            icon: mdi:led-strip-variant
+            layout: horizontal
+            use_light_color: true
+            show_brightness_control: true
+            show_color_control: true
+            show_color_temp_control: true
+            collapsible_controls: false
+            grid_options:
+              columns: full
+
+      - type: grid
+        cards:
+          - type: custom:mushroom-title-card
+            title: Hall
+            grid_options:
+              columns: full
+          - type: custom:mushroom-climate-card
+            entity: climate.hall
+            name: Thermostat
+            layout: horizontal
+            show_temperature_control: true
+            collapsible_controls: false
+            hvac_modes:
+              - heat
+              - "off"
+            grid_options:
+              columns: full
+
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:mushroom-title-card
+            title: Weather
+            grid_options:
+              columns: full
+          - type: weather-forecast
+            entity: weather.forecast_home
+            show_current: true
+            show_forecast: true
+            forecast_type: daily
+            grid_options:
+              columns: full
+
+      # Raspberry Pi health (System Monitor integration)
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:mushroom-title-card
+            title: Raspberry Pi
+            grid_options:
+              columns: full
+          - type: custom:mushroom-template-card
+            entity: sensor.system_monitor_processor_temperature
+            primary: CPU temperature
+            secondary: "{{ states('sensor.system_monitor_processor_temperature') | float(0) | round(0) }} °C"
+            icon: mdi:thermometer
+            icon_color: >-
+              {% set v = states('sensor.system_monitor_processor_temperature') | float(0) %}
+              {{ 'red' if v > 70 else 'amber' if v > 60 else 'green' }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.system_monitor_processor_use
+            primary: Processor
+            secondary: "{{ states('sensor.system_monitor_processor_use') | float(0) | round(0) }} %"
+            icon: mdi:cpu-64-bit
+            icon_color: >-
+              {% set v = states('sensor.system_monitor_processor_use') | float(0) %}
+              {{ 'red' if v > 85 else 'amber' if v > 70 else 'green' }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.system_monitor_memory_usage
+            primary: Memory
+            secondary: "{{ states('sensor.system_monitor_memory_usage') | float(0) | round(0) }} %"
+            icon: mdi:memory
+            icon_color: >-
+              {% set v = states('sensor.system_monitor_memory_usage') | float(0) %}
+              {{ 'red' if v > 85 else 'amber' if v > 70 else 'green' }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.system_monitor_disk_usage
+            primary: Disk
+            secondary: "{{ states('sensor.system_monitor_disk_usage') | float(0) | round(0) }} %"
+            icon: mdi:harddisk
+            icon_color: >-
+              {% set v = states('sensor.system_monitor_disk_usage') | float(0) %}
+              {{ 'red' if v > 85 else 'amber' if v > 70 else 'green' }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6

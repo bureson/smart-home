@@ -1,0 +1,46 @@
+title: Home
+views:
+  - title: Home
+    path: home
+    icon: mdi:home
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Living room
+            heading_style: title
+            icon: mdi:sofa
+          - type: tile
+            entity: light.living_room
+            name: Light strip
+            icon: mdi:led-strip-variant
+            features:
+              - type: light-brightness
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Office
+            heading_style: title
+            icon: mdi:desk
+          - type: tile
+            entity: light.office
+            name: Iris
+            icon: mdi:lamp
+            features:
+              - type: light-brightness
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Bedroom
+            heading_style: title
+            icon: mdi:bed
+          - type: tile
+            entity: light.bedroom
+            name: Light strip
+            icon: mdi:led-strip-variant
+            features:
+              - type: light-brightness
