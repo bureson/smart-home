@@ -1,0 +1,102 @@
+# Czech voice commands for the robot vacuum (Assist pipeline "Česky").
+# HA's built-in Czech sentences only know "Spusť vysavač"; this adds the natural variants.
+# Installed in HA as automation id "voice_vacuum_cs".
+# Sentence syntax: (a|b) = one of, [x] = optional.
+alias: Hlas - vysavač (CZ)
+description: Czech voice commands to start, stop, dock and ask about the robot vacuum
+mode: single
+
+triggers:
+  - trigger: conversation
+    id: start
+    command:
+      - "(zapni|spusť|pusť|začni) [robotické] vysávání"
+      - "(zapni|spusť|pusť) [robotický] vysavač"
+      - "[začni] vysávat"
+      - "vysávej"
+      - "(začni uklízet|ukliď [byt|dům])"
+  - trigger: conversation
+    id: stop
+    command:
+      - "(zastav|vypni|ukonči|přeruš) [robotické] vysávání"
+      - "(zastav|vypni) [robotický] vysavač"
+      - "přestaň (vysávat|uklízet)"
+  - trigger: conversation
+    id: dock
+    command:
+      - "[(pošli|vrať)] vysavač [zpátky|zpět] (domů|do nabíječky|na nabíječku|do základny|na základnu|do doku)"
+      - "(pošli|vrať) vysavač [zpátky|zpět]"
+  - trigger: conversation
+    id: status
+    command:
+      - "co dělá vysavač"
+      - "kde je vysavač"
+      - "jaký je stav vysavače"
+      - "kolik (má vysavač baterie|baterie má vysavač)"
+      - "jak (pokračuje|jde) [robotické] vysávání"
+      - "jak dlouho [už] [vysavač] (vysává|uklízí)"
+      - "kolik [toho] [už] vysavač (uklidil|vysál)"
+      - "kdy [vysavač] naposledy (vysával|uklízel)"
+      - "kdy se naposledy vysávalo"
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: start
+        sequence:
+          - action: vacuum.start
+            target:
+              entity_id: vacuum.ijai_v3_d502_robot_cleaner
+          - set_conversation_response: "Spouštím vysávání."
+      - conditions:
+          - condition: trigger
+            id: stop
+        sequence:
+          - action: vacuum.stop
+            target:
+              entity_id: vacuum.ijai_v3_d502_robot_cleaner
+          - set_conversation_response: "Zastavuji vysavač."
+      - conditions:
+          - condition: trigger
+            id: dock
+        sequence:
+          - action: vacuum.return_to_base
+            target:
+              entity_id: vacuum.ijai_v3_d502_robot_cleaner
+          - set_conversation_response: "Posílám vysavač do nabíječky."
+      - conditions:
+          - condition: trigger
+            id: status
+        sequence:
+          # Status + progress. While cleaning: time and area of the current run (reported by
+          # the robot). Otherwise: when the last run ended (sensor.vacuum_last_clean, see
+          # templates.yaml) with its time and area. Czech plurals: 1 / 2-4 / 5+.
+          - set_conversation_response: >-
+              {% set v = 'vacuum.ijai_v3_d502_robot_cleaner' %}
+              {% set s = states(v) %}
+              {% set b = states('sensor.ijai_v3_d502_battery_level') %}
+              {% macro minut(n) %}{{ n }} {{ 'minutu' if n == 1 else 'minuty' if 2 <= n <= 4 else 'minut' }}{% endmacro %}
+              {% macro metru(n) %}{{ n }} {{ 'metr čtvereční' if n == 1 else 'metry čtvereční' if 2 <= n <= 4 else 'metrů čtverečních' }}{% endmacro %}
+              {% set popis = {
+                   'docked': 'je v nabíječce',
+                   'cleaning': 'právě vysává',
+                   'returning': 'vrací se do nabíječky',
+                   'idle': 'stojí a nic nedělá',
+                   'paused': 'je pozastavený',
+                   'error': 'hlásí chybu'
+                 }.get(s, 'je ve stavu ' ~ s) %}
+              Vysavač {{ popis }}
+              {%- if s == 'cleaning' %}, uklízí {{ minut(state_attr(v, 'sweep.cleaning_time') | int(0)) }} a zatím vysál {{ metru(state_attr(v, 'sweep.cleaning_area') | int(0)) }}{% endif %}
+              {%- if b | is_number %}, baterie má {{ b | float | round(0) | int }} procent{% endif %}.
+              {%- set last = as_datetime(states('sensor.vacuum_last_clean')) %}
+              {%- if s != 'cleaning' and last is not none %}
+              {%- set t = as_local(last) %}{% set days = (now().date() - t.date()).days %}
+              {%- set mins = state_attr('sensor.vacuum_last_clean', 'duration_min') | int(0) %}
+              {%- set area = state_attr('sensor.vacuum_last_clean', 'area_m2') | int(0) %}
+              {%- set kdy = 'dnes' if days == 0 else 'včera' if days == 1 else ['v pondělí', 'v úterý', 've středu', 've čtvrtek', 'v pátek', 'v sobotu', 'v neděli'][t.weekday()] if days < 7 else t.day ~ '. ' ~ t.month ~ '.' %}
+              {%- set ve = 've' if t.hour in [2, 3, 4, 12, 13, 14, 20, 21, 22, 23] else 'v' %}
+              Naposledy dokončil úklid {{ kdy }} {{ ve }} {{ t.hour }}:{{ '%02d' | format(t.minute) }}
+              {%- if mins > 0 %}, trval {{ minut(mins) }}{% endif %}
+              {%- if area > 0 %} a vysál {{ metru(area) }}{% endif %}.
+              {%- endif %}

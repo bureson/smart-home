@@ -6,6 +6,11 @@ Glass:
   mush-control-border-radius: "12px"
   mush-chip-border-radius: "18px"
 
+  # Dashboard layout: narrower minimum column width so all four room
+  # sections fit in one row even with the sidebar open (HA default: 320px / 32px)
+  ha-view-sections-column-min-width: "240px"
+  ha-view-sections-column-gap: "24px"
+
   modes:
     dark:
       lovelace-background: "radial-gradient(circle at 15% 0%, #252b3d 0, transparent 55%), radial-gradient(circle at 90% 100%, #1d2a33 0, transparent 55%), #121419"

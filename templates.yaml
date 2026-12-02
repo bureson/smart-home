@@ -1,0 +1,98 @@
+# Template entities, included from configuration.yaml with:
+#   template: !include templates.yaml
+
+# Daily forecast for the dashboard weather card. Dashboards can't read forecasts
+# directly, so this fetches the next 5 days from weather.home every 30 minutes and
+# keeps them in the "forecast" attribute of sensor.weather_forecast_daily.
+- triggers:
+    - trigger: time_pattern
+      minutes: "/30"
+    - trigger: homeassistant
+      event: start
+    - trigger: event
+      event_type: event_template_reloaded
+  actions:
+    - action: weather.get_forecasts
+      target:
+        entity_id: weather.home
+      data:
+        type: daily
+      response_variable: daily
+  sensor:
+    - name: Weather forecast daily
+      unique_id: weather_forecast_daily
+      icon: mdi:calendar-week
+      unit_of_measurement: "°C"
+      state: "{{ daily['weather.home'].forecast[0].temperature }}"
+      attributes:
+        forecast: "{{ daily['weather.home'].forecast[:5] }}"
+
+# English versions of the robot vacuum's suction and water level settings.
+# The Mi Robot Vacuum-Mop 2 Pro (Xiaomi Miot integration) only reports Chinese option
+# names, so these selects translate in both directions.
+- select:
+    - name: Vacuum suction
+      unique_id: vacuum_suction
+      icon: mdi:fan
+      availability: "{{ has_value('select.ijai_v3_d502_suction_state') }}"
+      options: "{{ ['Off', 'Eco', 'Standard', 'Strong'] }}"
+      state: >-
+        {{ {'关': 'Off', '节能': 'Eco', '标准': 'Standard', '强劲': 'Strong'}
+           .get(states('select.ijai_v3_d502_suction_state')) }}
+      select_option:
+        - action: select.select_option
+          target:
+            entity_id: select.ijai_v3_d502_suction_state
+          data:
+            option: "{{ {'Off': '关', 'Eco': '节能', 'Standard': '标准', 'Strong': '强劲'}[option] }}"
+    - name: Vacuum water level
+      unique_id: vacuum_water_level
+      icon: mdi:water
+      availability: "{{ has_value('select.ijai_v3_d502_water_state') }}"
+      options: "{{ ['Low', 'Medium', 'High'] }}"
+      state: >-
+        {{ {'低': 'Low', '中': 'Medium', '高': 'High'}
+           .get(states('select.ijai_v3_d502_water_state')) }}
+      select_option:
+        - action: select.select_option
+          target:
+            entity_id: select.ijai_v3_d502_water_state
+          data:
+            option: "{{ {'Low': '低', 'Medium': '中', 'High': '高'}[option] }}"
+    - name: Vacuum suction CZ
+      unique_id: vacuum_suction_cz
+      icon: mdi:fan
+      availability: "{{ has_value('select.ijai_v3_d502_suction_state') }}"
+      options: "{{ ['Vypnuto', 'Úsporné', 'Standardní', 'Silné'] }}"
+      state: >-
+        {{ {'关': 'Vypnuto', '节能': 'Úsporné', '标准': 'Standardní', '强劲': 'Silné'}
+           .get(states('select.ijai_v3_d502_suction_state')) }}
+      select_option:
+        - action: select.select_option
+          target:
+            entity_id: select.ijai_v3_d502_suction_state
+          data:
+            option: "{{ {'Vypnuto': '关', 'Úsporné': '节能', 'Standardní': '标准', 'Silné': '强劲'}[option] }}"
+
+# Remembers the robot vacuum's last finished run for the dashboard. The robot only
+# reports the current run's time and area, so these are copied from the last
+# "cleaning" state when a run ends (cleaning/paused -> returning, docked or idle).
+- triggers:
+    - trigger: state
+      entity_id: vacuum.ijai_v3_d502_robot_cleaner
+      from:
+        - cleaning
+        - paused
+      to:
+        - returning
+        - docked
+        - idle
+  sensor:
+    - name: Vacuum last clean
+      unique_id: vacuum_last_clean
+      device_class: timestamp
+      icon: mdi:robot-vacuum
+      state: "{{ now().isoformat() }}"
+      attributes:
+        duration_min: "{{ trigger.from_state.attributes.get('sweep.cleaning_time') }}"
+        area_m2: "{{ trigger.from_state.attributes.get('sweep.cleaning_area') }}"

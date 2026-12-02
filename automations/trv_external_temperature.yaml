@@ -1,0 +1,60 @@
+# Feeds each room's Sonoff SNZB temperature sensor into the Sonoff TRVZB valve(s)
+# as their external temperature, and makes sure the valves use it (ZHA).
+# Installed in HA as automation id "trv_external_temperature".
+alias: TRV - sync external temperature sensors
+description: Push room sensor temperature to the Sonoff TRVZB valves
+mode: queued
+max: 10
+
+variables:
+  rooms:
+    - sensor: sensor.living_room_living_room_temperature_sensor_temperature
+      valves:
+        - switch: switch.living_room_living_room_valve_external_temperature_sensor
+          value: number.living_room_living_room_valve_external_temperature_sensor_value
+        - switch: switch.sonoff_trvzb_external_temperature_sensor # "Kitchen valve" (in living room)
+          value: number.sonoff_trvzb_external_temperature_sensor_value
+    - sensor: sensor.sonoff_snzb_02d_temperature # Hall
+      valves:
+        - switch: switch.sonoff_trvzb_external_temperature_sensor_2
+          value: number.sonoff_trvzb_external_temperature_sensor_value_2
+    - sensor: sensor.office_temperature_sensor_temperature
+      valves:
+        - switch: switch.sonoff_trvzb_external_temperature_sensor_3
+          value: number.sonoff_trvzb_external_temperature_sensor_value_3
+
+triggers:
+  - trigger: state
+    entity_id:
+      - sensor.living_room_living_room_temperature_sensor_temperature
+      - sensor.sonoff_snzb_02d_temperature
+      - sensor.office_temperature_sensor_temperature
+  - trigger: time_pattern
+    minutes: "/15"
+  - trigger: homeassistant
+    event: start
+
+actions:
+  - repeat:
+      for_each: "{{ rooms }}"
+      sequence:
+        - variables:
+            room: "{{ repeat.item }}"
+            temp: "{{ states(repeat.item.sensor) }}"
+        - condition: template
+          value_template: "{{ temp | is_number }}"
+        - repeat:
+            for_each: "{{ room.valves }}"
+            sequence:
+              - if:
+                  - condition: template
+                    value_template: "{{ not is_state(repeat.item.switch, 'on') }}"
+                then:
+                  - action: switch.turn_on
+                    target:
+                      entity_id: "{{ repeat.item.switch }}"
+              - action: number.set_value
+                target:
+                  entity_id: "{{ repeat.item.value }}"
+                data:
+                  value: "{{ temp | float | round(1) }}"

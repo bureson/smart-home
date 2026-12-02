@@ -1,0 +1,470 @@
+# GENERATED from dashboard/master.yaml + dashboard/i18n/cs.yaml by dashboard/build.mjs.
+# Do not edit by hand: edit the master or the i18n file and rebuild.
+title: "Domov"
+views:
+  - title: "Domov"
+    path: home
+    icon: mdi:home
+    type: sections
+    max_columns: 4
+    sections:
+      # Greeting + quick status
+      - type: grid
+        column_span: 4
+        cards:
+          - type: custom:mushroom-template-card
+            primary: >-
+              {% set h = now().hour %}
+              {% set osloveni = {'Ondřej': 'Ondřeji'} %}
+              {% if h < 5 %}Dobrou noc{% elif h < 10 %}Dobré ráno{% elif h < 12 %}Dobré dopoledne{% elif h < 18 %}Dobré odpoledne{% else %}Dobrý večer{% endif %}, {{ osloveni.get(user, user) }}
+            secondary: >-
+              {% set n = ['light.living_room_hue_flux_strip_light_living_room', 'light.office_hue_iris', 'light.bedroom_hue_flux_strip_light_1'] | select('is_state', 'on') | list | count %}
+              {% set dny = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'] %}
+              {% set mesice = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'] %}
+              {{ dny[now().weekday()] | capitalize }} {{ now().day }}. {{ mesice[now().month - 1] }} · {% if n == 0 %}Všechna světla jsou zhasnutá{% elif n == 1 %}Svítí 1 světlo{% elif n < 5 %}Svítí {{ n }} světla{% else %}Svítí {{ n }} světel{% endif %}
+            icon: mdi:home-outline
+            icon_color: amber
+            layout: horizontal
+            multiline_secondary: false
+            tap_action:
+              action: none
+            grid_options:
+              columns: full
+          - type: custom:mushroom-chips-card
+            alignment: start
+            grid_options:
+              columns: full
+            chips:
+              - type: weather
+                entity: weather.home
+                show_conditions: true
+                show_temperature: true
+              - type: template
+                icon: mdi:lightbulb-group
+                icon_color: amber
+                content: "Vše zapnout"
+                tap_action:
+                  action: perform-action
+                  perform_action: light.turn_on
+                  target:
+                    entity_id:
+                      - light.living_room_hue_flux_strip_light_living_room
+                      - light.office_hue_iris
+                      - light.bedroom_hue_flux_strip_light_1
+              - type: template
+                icon: mdi:lightbulb-group-off
+                icon_color: amber
+                content: "Vše vypnout"
+                tap_action:
+                  action: perform-action
+                  perform_action: light.turn_off
+                  target:
+                    entity_id:
+                      - light.living_room_hue_flux_strip_light_living_room
+                      - light.office_hue_iris
+                      - light.bedroom_hue_flux_strip_light_1
+              - type: template
+                icon: mdi:weather-night
+                icon_color: amber
+                content: "Večer"
+                tap_action:
+                  action: perform-action
+                  perform_action: light.turn_on
+                  target:
+                    entity_id:
+                      - light.living_room_hue_flux_strip_light_living_room
+                      - light.office_hue_iris
+                      - light.bedroom_hue_flux_strip_light_1
+                  data:
+                    brightness_pct: 30
+                    rgb_color: [255, 120, 40]
+                    transition: 2
+
+      - type: grid
+        cards:
+          - type: custom:mushroom-title-card
+            title: "Obývák"
+            grid_options:
+              columns: full
+          - type: custom:mushroom-light-card
+            entity: light.living_room_hue_flux_strip_light_living_room
+            name: "LED pásek"
+            icon: mdi:led-strip-variant
+            layout: horizontal
+            use_light_color: true
+            show_brightness_control: true
+            show_color_control: true
+            show_color_temp_control: true
+            collapsible_controls: false
+            grid_options:
+              columns: full
+          - type: custom:mushroom-climate-card
+            entity: climate.living_room_living_room_valve_thermostat
+            name: "Termostat"
+            layout: horizontal
+            show_temperature_control: true
+            collapsible_controls: false
+            hvac_modes:
+              - heat
+              - "off"
+            grid_options:
+              columns: full
+
+      - type: grid
+        cards:
+          - type: custom:mushroom-title-card
+            title: "Pracovna"
+            grid_options:
+              columns: full
+          - type: custom:mushroom-light-card
+            entity: light.office_hue_iris
+            name: Iris
+            icon: mdi:lamp
+            layout: horizontal
+            use_light_color: true
+            show_brightness_control: true
+            show_color_control: true
+            show_color_temp_control: true
+            collapsible_controls: false
+            grid_options:
+              columns: full
+          - type: custom:mushroom-climate-card
+            entity: climate.sonoff_trvzb_thermostat_3
+            name: "Termostat"
+            layout: horizontal
+            show_temperature_control: true
+            collapsible_controls: false
+            hvac_modes:
+              - heat
+              - "off"
+            grid_options:
+              columns: full
+
+      - type: grid
+        cards:
+          - type: custom:mushroom-title-card
+            title: "Ložnice"
+            grid_options:
+              columns: full
+          - type: custom:mushroom-light-card
+            entity: light.bedroom_hue_flux_strip_light_1
+            name: "LED pásek"
+            icon: mdi:led-strip-variant
+            layout: horizontal
+            use_light_color: true
+            show_brightness_control: true
+            show_color_control: true
+            show_color_temp_control: true
+            collapsible_controls: false
+            grid_options:
+              columns: full
+          - type: custom:mushroom-entity-card
+            entity: sensor.bedroom_motion_sensor_temperature
+            name: "Teplota"
+            icon: mdi:thermometer
+            icon_color: orange
+            layout: horizontal
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: full
+
+      - type: grid
+        cards:
+          - type: custom:mushroom-title-card
+            title: "Chodba"
+            grid_options:
+              columns: full
+          - type: custom:mushroom-climate-card
+            entity: climate.sonoff_trvzb_thermostat_2
+            name: "Termostat"
+            layout: horizontal
+            show_temperature_control: true
+            collapsible_controls: false
+            hvac_modes:
+              - heat
+              - "off"
+            grid_options:
+              columns: full
+
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:mushroom-title-card
+            title: "Počasí"
+            grid_options:
+              columns: full
+          - type: custom:mushroom-template-card
+            entity: weather.home
+            icon: "{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(states('weather.home'), 'mdi:weather-cloudy') }}"
+            color: "{{ 'amber' if states('weather.home') == 'sunny' else 'white' }}"
+            primary: >-
+              {{ state_attr('weather.home', 'temperature') | round(0) | int }} °C · {{ {'clear-night':'Jasno','cloudy':'Zataženo','exceptional':'Výjimečné počasí','fog':'Mlha','hail':'Kroupy','lightning':'Bouřky','lightning-rainy':'Bouřka s deštěm','partlycloudy':'Polojasno','pouring':'Liják','rainy':'Déšť','snowy':'Sněžení','snowy-rainy':'Déšť se sněhem','sunny':'Slunečno','windy':'Větrno','windy-variant':'Větrno'}.get(states('weather.home'), states('weather.home')) }}
+            secondary: >-
+              Vlhkost {{ state_attr('weather.home', 'humidity') | round(0) | int }} % · vítr {{ state_attr('weather.home', 'wind_speed') | round(0) | int }} {{ state_attr('weather.home', 'wind_speed_unit') }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: full
+          # 5-day forecast. Wide screens: icon left of the text (this stack). Phones: the same
+          # day cards (reused via the &dayN anchors) with the icon above the text, because
+          # five icon-left cards are too narrow on a phone and Mushroom drops the text.
+          - type: horizontal-stack
+            visibility:
+              - condition: screen
+                media_query: "(min-width: 601px)"
+            grid_options:
+              columns: full
+            cards:
+              - &day0
+                type: custom:mushroom-template-card
+                entity: sensor.weather_forecast_daily
+                icon: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(f[0].condition, 'mdi:weather-cloudy') if f | count > 0 else 'mdi:help-circle-outline' }}
+                color: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ 'amber' if f | count > 0 and f[0].condition == 'sunny' else 'white' }}
+                primary: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 0 %}{{ 'Dnes' }}{% endif %}
+                secondary: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 0 %}{{ f[0].temperature | round(0) | int }}° / {{ f[0].templow | round(0) | int }}°{% endif %}
+                tap_action:
+                  action: more-info
+              - &day1
+                type: custom:mushroom-template-card
+                entity: sensor.weather_forecast_daily
+                icon: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(f[1].condition, 'mdi:weather-cloudy') if f | count > 1 else 'mdi:help-circle-outline' }}
+                color: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ 'amber' if f | count > 1 and f[1].condition == 'sunny' else 'white' }}
+                primary: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 1 %}{{ ['Po','Út','St','Čt','Pá','So','Ne'][(as_datetime(f[1].datetime) | as_local).weekday()] }}{% endif %}
+                secondary: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 1 %}{{ f[1].temperature | round(0) | int }}° / {{ f[1].templow | round(0) | int }}°{% endif %}
+                tap_action:
+                  action: more-info
+              - &day2
+                type: custom:mushroom-template-card
+                entity: sensor.weather_forecast_daily
+                icon: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(f[2].condition, 'mdi:weather-cloudy') if f | count > 2 else 'mdi:help-circle-outline' }}
+                color: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ 'amber' if f | count > 2 and f[2].condition == 'sunny' else 'white' }}
+                primary: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 2 %}{{ ['Po','Út','St','Čt','Pá','So','Ne'][(as_datetime(f[2].datetime) | as_local).weekday()] }}{% endif %}
+                secondary: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 2 %}{{ f[2].temperature | round(0) | int }}° / {{ f[2].templow | round(0) | int }}°{% endif %}
+                tap_action:
+                  action: more-info
+              - &day3
+                type: custom:mushroom-template-card
+                entity: sensor.weather_forecast_daily
+                icon: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(f[3].condition, 'mdi:weather-cloudy') if f | count > 3 else 'mdi:help-circle-outline' }}
+                color: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ 'amber' if f | count > 3 and f[3].condition == 'sunny' else 'white' }}
+                primary: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 3 %}{{ ['Po','Út','St','Čt','Pá','So','Ne'][(as_datetime(f[3].datetime) | as_local).weekday()] }}{% endif %}
+                secondary: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 3 %}{{ f[3].temperature | round(0) | int }}° / {{ f[3].templow | round(0) | int }}°{% endif %}
+                tap_action:
+                  action: more-info
+              - &day4
+                type: custom:mushroom-template-card
+                entity: sensor.weather_forecast_daily
+                icon: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(f[4].condition, 'mdi:weather-cloudy') if f | count > 4 else 'mdi:help-circle-outline' }}
+                color: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ 'amber' if f | count > 4 and f[4].condition == 'sunny' else 'white' }}
+                primary: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 4 %}{{ ['Po','Út','St','Čt','Pá','So','Ne'][(as_datetime(f[4].datetime) | as_local).weekday()] }}{% endif %}
+                secondary: >-
+                  {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 4 %}{{ f[4].temperature | round(0) | int }}° / {{ f[4].templow | round(0) | int }}°{% endif %}
+                tap_action:
+                  action: more-info
+          - type: horizontal-stack
+            visibility:
+              - condition: screen
+                media_query: "(max-width: 600px)"
+            grid_options:
+              columns: full
+            cards:
+              - <<: *day0
+                vertical: true
+              - <<: *day1
+                vertical: true
+              - <<: *day2
+                vertical: true
+              - <<: *day3
+                vertical: true
+              - <<: *day4
+                vertical: true
+
+      # Robot vacuum (Xiaomi Miot integration, cloud mode)
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:mushroom-title-card
+            title: "Vysavač"
+            grid_options:
+              columns: full
+          # Template card instead of mushroom-vacuum-card so the second line can show the
+          # current run (time, area) or the last finished run (sensor.vacuum_last_clean).
+          - type: custom:mushroom-template-card
+            entity: vacuum.ijai_v3_d502_robot_cleaner
+            primary: "Robotický vysavač"
+            secondary: >-
+              {% set v = 'vacuum.ijai_v3_d502_robot_cleaner' %}
+              {% set s = states(v) %}
+              {% set last = states('sensor.vacuum_last_clean') %}
+              {% set label = {'cleaning': 'Vysává', 'docked': 'V nabíječce', 'returning': 'Vrací se do nabíječky', 'idle': 'Stojí', 'paused': 'Pozastaveno', 'error': 'Chyba'}.get(s, s) %}
+              {% if s == 'cleaning' %}{{ label }} · {{ state_attr(v, 'sweep.cleaning_time') | int(0) }} min · {{ state_attr(v, 'sweep.cleaning_area') | int(0) }} m²
+              {%- elif as_datetime(last) is not none %}{% set t = as_local(as_datetime(last)) %}{% set days = (now().date() - t.date()).days %}{% set mins = state_attr('sensor.vacuum_last_clean', 'duration_min') %}{% set area = state_attr('sensor.vacuum_last_clean', 'area_m2') %}
+              {{- label }} · naposledy {{ 'dnes' if days == 0 else 'včera' if days == 1 else ['v pondělí', 'v úterý', 've středu', 've čtvrtek', 'v pátek', 'v sobotu', 'v neděli'][t.weekday()] if days < 7 else t.day ~ '. ' ~ t.month ~ '.' }} {{ t.strftime('%H:%M') }}{% if mins | int(0) > 0 %} · {{ mins }} min{% endif %}{% if area | int(0) > 0 %}, {{ area }} m²{% endif %}
+              {%- else %}{{ label }}{% endif %}
+            icon: mdi:robot-vacuum
+            color: >-
+              {% set s = states('vacuum.ijai_v3_d502_robot_cleaner') %}
+              {{ 'amber' if s == 'cleaning' else 'blue' if s == 'returning' else 'red' if s == 'error' else 'white' }}
+            features_position: inline
+            features:
+              - type: vacuum-commands
+                commands:
+                  - start_pause
+                  - stop
+                  - return_home
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: full
+          - type: custom:mushroom-select-card
+            entity: "select.vacuum_suction_cz"
+            name: "Sání"
+            layout: horizontal
+            grid_options:
+              columns: 12
+          - type: custom:mushroom-template-card
+            entity: sensor.ijai_v3_d502_battery_level
+            primary: "Baterie"
+            secondary: "{{ states('sensor.ijai_v3_d502_battery_level') | float(0) | round(0) | int }} %"
+            icon: "{% set b = states('sensor.ijai_v3_d502_battery_level') | float(0) %} {% if is_state('sensor.ijai_v3_d502_status', 'charging') %}mdi:battery-charging{% elif b > 80 %}mdi:battery{% elif b > 40 %}mdi:battery-60{% else %}mdi:battery-20{% endif %}"
+            color: "{% set b = states('sensor.ijai_v3_d502_battery_level') | float(0) %} {{ 'green' if b > 50 else 'amber' if b > 20 else 'red' }}"
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.ijai_v3_d502_side_brush_life
+            primary: "Údržba"
+            secondary: "{% set parts = [('hlavní kartáč', 'sensor.ijai_v3_d502_main_brush_life'), ('boční kartáč', 'sensor.ijai_v3_d502_side_brush_life'), ('filtr', 'sensor.ijai_v3_d502_hypa_life'), ('mop', 'sensor.ijai_v3_d502_mop_life')] %} {% set ns = namespace(name='', v=101) %} {% for n, e in parts if states(e) | is_number and states(e) | float < ns.v %}{% set ns.name, ns.v = n, states(e) | float %}{% endfor %} {{ ns.name | capitalize ~ ' ' ~ (ns.v | round(0) | int) ~ ' %' if ns.v <= 100 else 'Neznámé' }}"
+            icon: mdi:wrench-outline
+            color: "{% set v = ['sensor.ijai_v3_d502_main_brush_life', 'sensor.ijai_v3_d502_side_brush_life', 'sensor.ijai_v3_d502_hypa_life', 'sensor.ijai_v3_d502_mop_life'] | map('states') | select('is_number') | map('float') | list %} {{ 'red' if v and v | min < 10 else 'amber' if v and v | min < 25 else 'green' }}"
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+
+      # Raspberry Pi health (System Monitor integration)
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:mushroom-title-card
+            title: "Raspberry Pi"
+            grid_options:
+              columns: full
+          - type: custom:mushroom-template-card
+            entity: sensor.system_monitor_processor_temperature
+            primary: "Teplota CPU"
+            secondary: "{{ states('sensor.system_monitor_processor_temperature') | float(0) | round(0) }} °C"
+            icon: mdi:thermometer
+            icon_color: >-
+              {% set v = states('sensor.system_monitor_processor_temperature') | float(0) %}
+              {{ 'red' if v > 70 else 'amber' if v > 60 else 'green' }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.system_monitor_processor_use
+            primary: "Procesor"
+            secondary: "{{ states('sensor.system_monitor_processor_use') | float(0) | round(0) }} %"
+            icon: mdi:cpu-64-bit
+            icon_color: >-
+              {% set v = states('sensor.system_monitor_processor_use') | float(0) %}
+              {{ 'red' if v > 85 else 'amber' if v > 70 else 'green' }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.system_monitor_memory_usage
+            primary: "Paměť"
+            secondary: "{{ states('sensor.system_monitor_memory_usage') | float(0) | round(0) }} %"
+            icon: mdi:memory
+            icon_color: >-
+              {% set v = states('sensor.system_monitor_memory_usage') | float(0) %}
+              {{ 'red' if v > 85 else 'amber' if v > 70 else 'green' }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.system_monitor_disk_usage
+            primary: "Disk"
+            secondary: >-
+              {% set v = states('sensor.system_monitor_disk_usage') | float(0) %}
+              {{ v | round(0) }} %{{ ' · skoro plný' if v > 85 else ' · plní se' if v > 70 else '' }}
+            icon: mdi:harddisk
+            icon_color: >-
+              {% set v = states('sensor.system_monitor_disk_usage') | float(0) %}
+              {{ 'red' if v > 85 else 'amber' if v > 70 else 'green' }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+
+          # Voice assistant FAB: floats in the bottom-right corner (card-mod), opens Assist
+          # with the matching language's voice pipeline and starts listening. Its grid slot doubles as bottom
+          # spacing so the last cards can scroll clear of the button.
+          - type: custom:mushroom-template-card
+            icon: mdi:microphone
+            color: black
+            tap_action:
+              action: assist
+              pipeline_id: "01m8v6v1gg2rz2cfj3k3ryka4n"
+              start_listening: true
+            hold_action:
+              action: assist
+              pipeline_id: "01m8v6v1gg2rz2cfj3k3ryka4n"
+              start_listening: false
+            grid_options:
+              columns: full
+            card_mod:
+              style: |
+                :host {
+                  position: fixed !important;
+                  right: calc(20px + env(safe-area-inset-right, 0px));
+                  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+                  width: 60px;
+                  height: 60px;
+                  z-index: 7;
+                }
+                ha-card {
+                  width: 60px;
+                  height: 60px;
+                  padding: 0 !important;
+                  border-radius: 50% !important;
+                  border: none !important;
+                  background: rgb(232, 193, 90) !important;
+                  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  --shape-color: transparent;
+                  --icon-color: #000000;
+                  --icon-size: 28px;
+                  cursor: pointer;
+                }
+                mushroom-shape-icon {
+                  --shape-color: transparent !important;
+                  --icon-color: #000000 !important;
+                }
