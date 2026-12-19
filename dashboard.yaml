@@ -13,7 +13,7 @@ views:
             heading_style: title
             icon: mdi:sofa
           - type: tile
-            entity: light.living_room
+            entity: light.living_room_hue_flux_strip_light_living_room
             name: Light strip
             icon: mdi:led-strip-variant
             features:
@@ -26,7 +26,7 @@ views:
             heading_style: title
             icon: mdi:desk
           - type: tile
-            entity: light.office
+            entity: light.office_hue_iris
             name: Iris
             icon: mdi:lamp
             features:
@@ -39,7 +39,7 @@ views:
             heading_style: title
             icon: mdi:bed
           - type: tile
-            entity: light.bedroom
+            entity: light.bedroom_hue_flux_strip_light_1
             name: Light strip
             icon: mdi:led-strip-variant
             features:

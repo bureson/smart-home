@@ -1,0 +1,70 @@
+# English texts for dashboard/master.yaml.
+# Format: "key: text" on one line, or "key: |" followed by indented lines for longer
+# templates. Don't use double quotes ("), and no single quotes (') inside texts that end
+# up in Jinja strings (marked "jinja").
+
+# Dashboard
+dashboard_title: Home
+assist_pipeline: 01m8khhfmet12ng1fprpwj834p   # "English" voice pipeline
+suction_entity: select.vacuum_suction
+
+# Greeting card (jinja). The light count "n" is computed in master.yaml.
+greeting_primary: |
+  {% set h = now().hour %}
+  {% if h < 5 %}Good night{% elif h < 12 %}Good morning{% elif h < 18 %}Good afternoon{% else %}Good evening{% endif %}, {{ user }}
+greeting_secondary: |
+  {{ now().strftime('%A, %-d %B') }} · {{ 'All lights are off' if n == 0 else n ~ ' light' ~ ('s' if n > 1 else '') ~ ' on' }}
+
+# Chips
+chip_all_on: All on
+chip_all_off: All off
+chip_evening: Evening
+
+# Section titles
+title_living_room: Living room
+title_office: Office
+title_bedroom: Bedroom
+title_hall: Hall
+title_weather: Weather
+title_vacuum: Vacuum
+title_pi: Raspberry Pi
+
+# Card names
+light_strip: Light strip
+thermostat: Thermostat
+temperature: Temperature
+
+# Weather (jinja)
+weather_labels: "{'clear-night':'Clear','cloudy':'Cloudy','exceptional':'Exceptional','fog':'Fog','hail':'Hail','lightning':'Lightning','lightning-rainy':'Thunderstorm','partlycloudy':'Partly cloudy','pouring':'Pouring','rainy':'Rainy','snowy':'Snowy','snowy-rainy':'Sleet','sunny':'Sunny','windy':'Windy','windy-variant':'Windy'}"
+humidity: Humidity
+wind: wind
+today: Today
+weekdays_short: "['Mon','Tue','Wed','Thu','Fri','Sat','Sun']"
+
+# Vacuum
+robot_vacuum: Robot vacuum
+suction: Suction
+battery: Battery
+maintenance: Maintenance
+part_main_brush: main brush
+part_side_brush: side brush
+part_filter: filter
+part_mop: mop
+unknown: Unknown
+
+# Raspberry Pi
+cpu_temperature: CPU temperature
+processor: Processor
+memory: Memory
+disk: Disk
+almost_full: almost full
+getting_full: getting full
+
+# Vacuum card second line (jinja). Given: v (vacuum entity), s (its state),
+# last (sensor.vacuum_last_clean: timestamp, or unknown before the first finished run).
+vacuum_secondary: |
+  {% set label = {'cleaning': 'Cleaning', 'docked': 'Docked', 'returning': 'Returning to dock', 'idle': 'Idle', 'paused': 'Paused', 'error': 'Error'}.get(s, s | capitalize) %}
+  {% if s == 'cleaning' %}{{ label }} · {{ state_attr(v, 'sweep.cleaning_time') | int(0) }} min · {{ state_attr(v, 'sweep.cleaning_area') | int(0) }} m²
+  {%- elif as_datetime(last) is not none %}{% set t = as_local(as_datetime(last)) %}{% set days = (now().date() - t.date()).days %}{% set mins = state_attr('sensor.vacuum_last_clean', 'duration_min') %}{% set area = state_attr('sensor.vacuum_last_clean', 'area_m2') %}
+  {{- label }} · last cleaned {{ 'today' if days == 0 else 'yesterday' if days == 1 else ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][t.weekday()] if days < 7 else t.strftime('%-d %b') }} {{ t.strftime('%H:%M') }}{% if mins | int(0) > 0 %} · {{ mins }} min{% endif %}{% if area | int(0) > 0 %}, {{ area }} m²{% endif %}
+  {%- else %}{{ label }}{% endif %}

@@ -1,0 +1,51 @@
+# Keeps the two living room valves on the same target temperature and mode,
+# so the dashboard needs only one thermostat card for the room.
+# A change on either valve (dashboard, app or the knob on the valve) is copied to the other.
+# Installed in HA as automation id "trv_living_room_sync".
+alias: TRV - sync living room valves
+description: Copy target temperature and mode between the two living room valves
+mode: queued
+max: 5
+
+triggers:
+  - trigger: state
+    entity_id:
+      - climate.living_room_living_room_valve_thermostat
+      - climate.sonoff_trvzb_thermostat
+    attribute: temperature
+  - trigger: state
+    entity_id:
+      - climate.living_room_living_room_valve_thermostat
+      - climate.sonoff_trvzb_thermostat
+    to:
+      - "heat"
+      - "off"
+
+variables:
+  source: "{{ trigger.entity_id }}"
+  other: >-
+    {{ 'climate.sonoff_trvzb_thermostat'
+       if source == 'climate.living_room_living_room_valve_thermostat'
+       else 'climate.living_room_living_room_valve_thermostat' }}
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ states(source) != states(other) and states(source) in ['heat', 'off'] }}"
+    then:
+      - action: climate.set_hvac_mode
+        target:
+          entity_id: "{{ other }}"
+        data:
+          hvac_mode: "{{ states(source) }}"
+  - if:
+      - condition: template
+        value_template: >-
+          {{ state_attr(source, 'temperature') is number
+             and state_attr(source, 'temperature') != state_attr(other, 'temperature') }}
+    then:
+      - action: climate.set_temperature
+        target:
+          entity_id: "{{ other }}"
+        data:
+          temperature: "{{ state_attr(source, 'temperature') }}"

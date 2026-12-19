@@ -1,0 +1,73 @@
+# České texty pro dashboard/master.yaml.
+# Formát: "klíč: text" na jednom řádku, nebo "klíč: |" a pod tím odsazené řádky pro delší
+# šablony. Nepoužívejte dvojité uvozovky (") a v textech pro Jinja šablony ani apostrof (').
+
+# Dashboard
+dashboard_title: Domov
+assist_pipeline: 01m8v6v1gg2rz2cfj3k3ryka4n   # hlasový asistent "Česky"
+suction_entity: select.vacuum_suction_cz
+
+# Pozdrav (jinja). Počet rozsvícených světel "n" se počítá v master.yaml.
+# Oslovení v 5. pádě: doplňte další uživatele do slovníku.
+greeting_primary: |
+  {% set h = now().hour %}
+  {% set osloveni = {'Ondřej': 'Ondřeji'} %}
+  {% if h < 5 %}Dobrou noc{% elif h < 10 %}Dobré ráno{% elif h < 12 %}Dobré dopoledne{% elif h < 18 %}Dobré odpoledne{% else %}Dobrý večer{% endif %}, {{ osloveni.get(user, user) }}
+greeting_secondary: |
+  {% set dny = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'] %}
+  {% set mesice = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'] %}
+  {{ dny[now().weekday()] | capitalize }} {{ now().day }}. {{ mesice[now().month - 1] }} · {% if n == 0 %}Všechna světla jsou zhasnutá{% elif n == 1 %}Svítí 1 světlo{% elif n < 5 %}Svítí {{ n }} světla{% else %}Svítí {{ n }} světel{% endif %}
+
+# Čipy
+chip_all_on: Vše zapnout
+chip_all_off: Vše vypnout
+chip_evening: Večer
+
+# Nadpisy sekcí
+title_living_room: Obývák
+title_office: Pracovna
+title_bedroom: Ložnice
+title_hall: Chodba
+title_weather: Počasí
+title_vacuum: Vysavač
+title_pi: Raspberry Pi
+
+# Názvy karet
+light_strip: LED pásek
+thermostat: Termostat
+temperature: Teplota
+
+# Počasí (jinja)
+weather_labels: "{'clear-night':'Jasno','cloudy':'Zataženo','exceptional':'Výjimečné počasí','fog':'Mlha','hail':'Kroupy','lightning':'Bouřky','lightning-rainy':'Bouřka s deštěm','partlycloudy':'Polojasno','pouring':'Liják','rainy':'Déšť','snowy':'Sněžení','snowy-rainy':'Déšť se sněhem','sunny':'Slunečno','windy':'Větrno','windy-variant':'Větrno'}"
+humidity: Vlhkost
+wind: vítr
+today: Dnes
+weekdays_short: "['Po','Út','St','Čt','Pá','So','Ne']"
+
+# Vysavač
+robot_vacuum: Robotický vysavač
+suction: Sání
+battery: Baterie
+maintenance: Údržba
+part_main_brush: hlavní kartáč
+part_side_brush: boční kartáč
+part_filter: filtr
+part_mop: mop
+unknown: Neznámé
+
+# Raspberry Pi
+cpu_temperature: Teplota CPU
+processor: Procesor
+memory: Paměť
+disk: Disk
+almost_full: skoro plný
+getting_full: plní se
+
+# Druhý řádek karty vysavače (jinja). K dispozici: v (entita vysavače), s (její stav),
+# last (sensor.vacuum_last_clean: čas, nebo unknown před prvním dokončeným úklidem).
+vacuum_secondary: |
+  {% set label = {'cleaning': 'Vysává', 'docked': 'V nabíječce', 'returning': 'Vrací se do nabíječky', 'idle': 'Stojí', 'paused': 'Pozastaveno', 'error': 'Chyba'}.get(s, s) %}
+  {% if s == 'cleaning' %}{{ label }} · {{ state_attr(v, 'sweep.cleaning_time') | int(0) }} min · {{ state_attr(v, 'sweep.cleaning_area') | int(0) }} m²
+  {%- elif as_datetime(last) is not none %}{% set t = as_local(as_datetime(last)) %}{% set days = (now().date() - t.date()).days %}{% set mins = state_attr('sensor.vacuum_last_clean', 'duration_min') %}{% set area = state_attr('sensor.vacuum_last_clean', 'area_m2') %}
+  {{- label }} · naposledy {{ 'dnes' if days == 0 else 'včera' if days == 1 else ['v pondělí', 'v úterý', 've středu', 've čtvrtek', 'v pátek', 'v sobotu', 'v neděli'][t.weekday()] if days < 7 else t.day ~ '. ' ~ t.month ~ '.' }} {{ t.strftime('%H:%M') }}{% if mins | int(0) > 0 %} · {{ mins }} min{% endif %}{% if area | int(0) > 0 %}, {{ area }} m²{% endif %}
+  {%- else %}{{ label }}{% endif %}

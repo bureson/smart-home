@@ -7,6 +7,11 @@ Night Sky:
   ha-font-family-heading: "'Space Grotesk', 'Segoe UI', sans-serif"
   ha-font-family-code: "'IBM Plex Mono', monospace"
 
+  # Dashboard layout: narrower minimum column width so all four room
+  # sections fit in one row even with the sidebar open (HA default: 320px / 32px)
+  ha-view-sections-column-min-width: "240px"
+  ha-view-sections-column-gap: "24px"
+
   # Accent
   primary-color: "#e8c15a"
   accent-color: "#e8c15a"
@@ -45,3 +50,30 @@ Night Sky:
   mush-rgb-amber: "232, 193, 90"
   mush-rgb-green: "143, 201, 160"
   mush-rgb-deep-orange: "240, 140, 90"
+  mush-rgb-state-climate-heat: "240, 140, 90"
+  mush-rgb-white: "236, 229, 195"
+  mush-spacing: "14px"
+  mush-icon-size: "42px"
+  # Room titles: 18px bold, tight (Mushroom default: 24px normal)
+  mush-title-font-size: "18px"
+  mush-title-font-weight: "700"
+  mush-title-letter-spacing: "-0.015em"
+  mush-title-padding: "12px 4px 2px"
+  # Card text: 15px names, small letter-spaced secondary line
+  mush-card-primary-font-size: "15px"
+  mush-card-secondary-font-size: "11px"
+  mush-card-secondary-letter-spacing: "0.08em"
+  # Chips: transparent pills with a gold outline
+  mush-chip-background: "transparent"
+  mush-chip-border-color: "rgba(232, 193, 90, 0.4)"
+  mush-chip-border-width: "1px"
+  mush-chip-font-weight: "500"
+
+  # Weather card icons in the site palette (HA defaults: bright yellow / white / blue)
+  weather-icon-sun-color: "#e8c15a"
+  weather-icon-moon-color: "#f4efd9"
+  weather-icon-cloud-front-color: "#d8d1b1"
+  weather-icon-cloud-back-color: "#5d605e"
+  weather-icon-rain-color: "#8fa9c7"
+  weather-icon-snow-color: "#f4efd9"
+  weather-icon-snow-stroke-color: "#8a8a80"
