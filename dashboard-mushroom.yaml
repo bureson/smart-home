@@ -104,6 +104,23 @@ views:
               - "off"
             grid_options:
               columns: full
+          # LG webOS TV; power-on works through the "TV - turn on (Wake-on-LAN)" automation
+          - type: custom:mushroom-media-player-card
+            entity: media_player.living_room_lg_tv_qned913qe
+            name: TV
+            icon: mdi:television
+            layout: horizontal
+            use_media_info: true
+            show_volume_level: false
+            media_controls:
+              - on_off
+              - play_pause_stop
+            volume_controls:
+              - volume_mute
+              - volume_set
+            collapsible_controls: false
+            grid_options:
+              columns: full
 
       - type: grid
         cards:
@@ -186,6 +203,98 @@ views:
             forecast_type: daily
             grid_options:
               columns: full
+
+      # Balcony (SONOFF SNZB-02WD outdoor temperature/humidity sensor)
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:mushroom-title-card
+            title: Balcony
+            grid_options:
+              columns: full
+          # SONOFF CAM-S3W via the ONVIF integration. The card shows camera.balcony_camera, a still that the
+          # "Camera - balcony snapshot every 5 minutes" automation saves to /media/balcony_camera.jpg from the
+          # low-resolution profile; tapping opens the live stream of the main profile. The card entity must be
+          # the saved-file camera: if it is the live camera, the card ignores camera_image and fetches from it.
+          # Wide screens: half of the section beside the tiles. Phones: full width.
+          - type: picture-entity
+            entity: camera.balcony_camera
+            camera_view: auto
+            fit_mode: cover
+            show_name: false
+            show_state: false
+            tap_action:
+              action: more-info
+              entity: camera.balcony_balcony_camera_profile_0
+            visibility:
+              - condition: screen
+                media_query: "(min-width: 601px)"
+            grid_options:
+              columns: 12
+              rows: 4
+          - type: picture-entity
+            entity: camera.balcony_camera
+            camera_view: auto
+            show_name: false
+            show_state: false
+            tap_action:
+              action: more-info
+              entity: camera.balcony_balcony_camera_profile_0
+            visibility:
+              - condition: screen
+                media_query: "(max-width: 600px)"
+            grid_options:
+              columns: full
+          # Four tiles, two per row, beside the camera
+          - type: grid
+            columns: 2
+            square: false
+            grid_options:
+              columns: 12
+              rows: 2
+            cards:
+              - type: custom:mushroom-template-card
+                entity: sensor.balcony_balcony_temperature_sensor_temperature
+                primary: Temperature
+                secondary: >-
+                  {% set s = states('sensor.balcony_balcony_temperature_sensor_temperature') %}
+                  {% set b = states('sensor.balcony_balcony_temperature_sensor_battery') %}
+                  {{ ((s | float | round(1)) ~ ' °C') if s | is_number else 'Unavailable' }}{{ ' · battery low' if b | is_number and b | float < 20 else '' }}
+                icon: >-
+                  {{ 'mdi:snowflake-thermometer' if states('sensor.balcony_balcony_temperature_sensor_temperature') | float(10) <= 0 else 'mdi:thermometer' }}
+                color: >-
+                  {% set s = states('sensor.balcony_balcony_temperature_sensor_temperature') %}
+                  {% set v = s | float(0) %}
+                  {{ 'grey' if not s | is_number else 'blue' if v < 5 else 'red' if v > 30 else 'amber' if v > 24 else 'green' }}
+                tap_action:
+                  action: more-info
+              - type: custom:mushroom-template-card
+                entity: sensor.balcony_balcony_temperature_sensor_humidity
+                primary: Humidity
+                secondary: >-
+                  {% set s = states('sensor.balcony_balcony_temperature_sensor_humidity') %}
+                  {{ (s | float | round(0) | int) ~ ' %' if s | is_number else 'Unavailable' }}
+                icon: mdi:water-percent
+                color: >-
+                  {{ 'blue' if states('sensor.balcony_balcony_temperature_sensor_humidity') | is_number else 'grey' }}
+                tap_action:
+                  action: more-info
+              - type: custom:mushroom-template-card
+                entity: sun.sun
+                primary: Sunrise
+                secondary: "{{ as_timestamp(state_attr('sun.sun', 'next_rising')) | timestamp_custom('%H:%M') }}"
+                icon: mdi:weather-sunset-up
+                color: amber
+                tap_action:
+                  action: more-info
+              - type: custom:mushroom-template-card
+                entity: sun.sun
+                primary: Sunset
+                secondary: "{{ as_timestamp(state_attr('sun.sun', 'next_setting')) | timestamp_custom('%H:%M') }}"
+                icon: mdi:weather-sunset-down
+                color: amber
+                tap_action:
+                  action: more-info
 
       # Raspberry Pi health (System Monitor integration)
       - type: grid
