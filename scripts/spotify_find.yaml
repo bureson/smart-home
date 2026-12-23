@@ -1,0 +1,76 @@
+# Looks up an artist, album, playlist or track on Spotify by name.
+# Installed in HA as script id "spotify_find". Returns {found, name, uri}.
+#
+# The Spotify integration cannot search, so this calls Spotify's search API directly.
+# It needs this in configuration.yaml, with spotify_client_id and spotify_client_secret in
+# secrets.yaml (the same developer app the integration uses):
+#
+#   rest_command:
+#     spotify_token:
+#       url: https://accounts.spotify.com/api/token
+#       method: post
+#       username: !secret spotify_client_id
+#       password: !secret spotify_client_secret
+#       content_type: application/x-www-form-urlencoded
+#       payload: grant_type=client_credentials
+#     spotify_search:
+#       url: "https://api.spotify.com/v1/search?type={{ type }}&limit=5&market=CZ&q={{ query | urlencode }}"
+#       method: get
+#       headers:
+#         Authorization: "Bearer {{ token }}"
+#
+# Spotify's search is fuzzy: Czech declined names work ("Karla Gotta" -> Karel Gott), and it
+# almost always returns something, so a nonsense name plays an unrelated artist rather than
+# reporting "not found". An exact name match among the top 5 wins; otherwise the first result.
+alias: Spotify - find
+icon: mdi:spotify
+mode: parallel
+description: >-
+  Looks up an artist, album, playlist or track on Spotify by name and returns {found, name, uri}.
+  Uses rest_command.spotify_token and rest_command.spotify_search from configuration.yaml.
+fields:
+  query:
+    name: Name
+    description: What to search for, e.g. Kabát
+    required: true
+    selector:
+      text: {}
+  type:
+    name: Type
+    description: artist, album, playlist or track
+    default: artist
+    selector:
+      select:
+        options: [artist, album, playlist, track]
+sequence:
+  - variables:
+      type: "{{ type | default('artist') }}"
+  - action: rest_command.spotify_token
+    response_variable: tok
+  - if:
+      - condition: template
+        value_template: "{{ tok.status != 200 }}"
+    then:
+      - variables:
+          result:
+            found: false
+            name: ""
+            uri: ""
+            error: token
+      - stop: Spotify token request failed
+        response_variable: result
+  - action: rest_command.spotify_search
+    data:
+      type: "{{ type }}"
+      query: "{{ query | trim }}"
+      token: "{{ tok.content.access_token }}"
+    response_variable: res
+  - variables:
+      result: >-
+        {% set items = (res.content[type ~ 's']['items'] if res.status == 200 else []) | select | list %}
+        {% set ns = namespace(hit=none) %}
+        {% for i in items if ns.hit is none and (i.name | lower) == (query | lower | trim) %}{% set ns.hit = i %}{% endfor %}
+        {% set hit = ns.hit if ns.hit is not none else (items | first | default(none)) %}
+        {{ {'found': hit is not none, 'name': hit.name if hit is not none else '', 'uri': hit.uri if hit is not none else ''} }}
+  - stop: Done
+    response_variable: result

@@ -1,0 +1,50 @@
+# Czech voice command for the outside temperature (Assist pipeline "Česky").
+# Reads the balcony Zigbee sensor. Installed in HA as automation id "voice_temperature_cs".
+# Sentence syntax: (a|b) = one of, [x] = optional. Punctuation and case are ignored.
+alias: Hlas - venkovní teplota (CZ)
+description: Czech voice command that answers with the outside (balcony) temperature
+mode: single
+
+triggers:
+  - trigger: conversation
+    command:
+      # "Kolik je venku (stupňů)?", "Kolik je teď na balkóně?", "Kolik máme venku stupňů?"
+      - "kolik (je|máme|má být) [teď|právě|aktuálně|momentálně|dnes|dneska] (venku|na balkóně|na balkoně) [stupňů]"
+      - "kolik (je|máme) [teď|právě|aktuálně|momentálně|dnes|dneska] stupňů [venku|na balkóně|na balkoně]"
+      - "kolik [je] stupňů [je] [teď|právě|aktuálně|momentálně|dnes|dneska] (venku|na balkóně|na balkoně)"
+      - "kolik (venku|na balkóně|na balkoně) (je|máme) [teď|právě|aktuálně|momentálně|dnes|dneska] [stupňů]"
+      # "Jaká je (teď) venku teplota?", "Jaká je teplota venku?", "Jaká je venkovní teplota?"
+      - "(jaká|jaké) je [teď|právě|aktuálně|momentálně|dnes|dneska] (venku|na balkóně|na balkoně) (teplota|teplo)"
+      - "jaká je [teď|právě|aktuálně|momentálně|dnes|dneska] [aktuální] teplota (venku|na balkóně|na balkoně)"
+      - "jaká je [teď|právě|aktuálně|momentálně|dnes|dneska] [aktuální] venkovní teplota"
+      - "jaká teplota je [teď|právě|aktuálně|momentálně|dnes|dneska] (venku|na balkóně|na balkoně)"
+      - "jakou [tam] máme [teď|právě|aktuálně|momentálně|dnes|dneska] (venku|na balkóně|na balkoně) teplotu"
+      # Short forms: "Teplota venku", "Venkovní teplota", "Řekni mi venkovní teplotu"
+      - "[aktuální] teplota (venku|na balkóně|na balkoně)"
+      - "[aktuální] venkovní teplota"
+      - "(řekni|pověz) [mi] [aktuální] (venkovní teplotu|teplotu venku|teplotu na balkóně|teplotu na balkoně)"
+      # "Jak je venku?", "Je venku zima?", "Mrzne venku?"
+      - "jak je [teď|právě|aktuálně|momentálně|dnes|dneska] (venku|na balkóně|na balkoně) [teplo|zima|chladno]"
+      - "je [teď|právě|aktuálně|momentálně|dnes|dneska] (venku|na balkóně|na balkoně) (teplo|zima|chladno|horko|mráz)"
+      - "je [teď|právě|aktuálně|momentálně|dnes|dneska] (teplo|zima|chladno|horko|mráz) (venku|na balkóně|na balkoně)"
+      - "mrzne [teď|právě|aktuálně|momentálně|dnes|dneska] [venku|na balkóně|na balkoně]"
+      - "mrzne (venku|na balkóně|na balkoně) [teď|právě|aktuálně|momentálně|dnes|dneska]"
+
+actions:
+  # Spoken as words, not "°C", so text-to-speech reads it reliably.
+  # Rounded to one decimal; whole numbers are said without the decimal.
+  # Czech grammar: 1 stupeň / 2-4 stupně (jsou) / 0, 5+ stupňů / decimals always "stupně".
+  # Below zero is said as "minus". If the sensor is unavailable, it says so instead of "unknown".
+  - set_conversation_response: >-
+      {%- set raw = states('sensor.balcony_balcony_temperature_sensor_temperature') -%}
+      {%- if not raw | is_number -%}
+      Venkovní teploměr teď neodpovídá, takže teplotu nevím.
+      {%- else -%}
+      {%- set t = raw | float | round(1) -%}
+      {%- set a = t | abs -%}
+      {%- set whole = a == a | int -%}
+      {%- set num = (a | int | string) if whole else ('%.1f' | format(a) | replace('.', ',')) -%}
+      {%- set unit = 'stupně' if not whole else 'stupeň' if a == 1 else 'stupně' if 2 <= a <= 4 else 'stupňů' -%}
+      {%- set verb = 'jsou' if whole and 2 <= a <= 4 else 'je' -%}
+      Venku {{ verb }} {{ 'minus ' if t < 0 else '' }}{{ num }} {{ unit }}.
+      {%- endif -%}

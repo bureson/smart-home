@@ -1,0 +1,61 @@
+# Voice commands that play a named artist from Spotify on the living-room TV (Czech and English).
+# Installed in HA as automation id "voice_spotify_tv".
+#
+# How it works: the spoken name goes to script.spotify_find (see scripts/spotify_find.yaml), which
+# returns the best-matching Spotify artist. script.spotify_play_link_on_tv then turns the TV on if
+# needed and opens the Spotify app on that artist, which starts playing by itself.
+# The answer is given straight away; the TV takes about 25 seconds to start playing from off.
+#
+# "Pusť Spotify na televizi" only opens the app (script.spotify_on_tv).
+# Sentence syntax: (a|b) = one of, [x] = optional, {artist} = any words.
+alias: Hlas - Spotify na televizi (CZ/EN)
+description: Voice commands that play a named artist from Spotify on the living-room TV
+mode: single
+
+triggers:
+  - trigger: conversation
+    id: cs
+    command:
+      - "(pusť|pust|zahraj|přehraj|hraj) [mi] [skupinu|kapelu|interpreta|zpěváka|zpěvačku|hudbu od|písničky od|něco od] {artist} na (televizi|telce|televizoru|tv)"
+      - "(pusť|pust|zahraj|přehraj|hraj) [mi] na (televizi|telce|televizoru|tv) [skupinu|kapelu|interpreta|zpěváka|zpěvačku|hudbu od|písničky od|něco od] {artist}"
+      - "chci [slyšet|poslouchat] [skupinu|kapelu|interpreta|zpěváka|zpěvačku|hudbu od|písničky od|něco od] {artist} na (televizi|telce|televizoru|tv)"
+  - trigger: conversation
+    id: en
+    command:
+      - "play [some] [music by|songs by|something by] {artist} on [the] (tv|television)"
+      - "play [some] [music by|songs by|something by] {artist} on [the] (tv|television) [please]"
+
+actions:
+  - variables:
+      cs: "{{ trigger.id == 'cs' }}"
+      # Drop a leading filler word in case the wildcard swallowed it ("skupinu Queen" -> "Queen").
+      artist: "{{ trigger.slots.artist | trim | regex_replace('^(skupinu|kapelu|interpreta|zpěváka|zpěvačku|hudbu od|písničky od|něco od|some|music by|songs by|something by)\\s+', '', ignorecase=True) }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ artist | lower in ['spotify', 'spotifaj'] }}"
+        sequence:
+          - action: script.turn_on
+            target:
+              entity_id: script.spotify_on_tv
+          - set_conversation_response: "{{ 'Zapínám Spotify na televizi.' if cs else 'Opening Spotify on the TV.' }}"
+    default:
+      - action: script.spotify_find
+        data:
+          query: "{{ artist }}"
+          type: artist
+        response_variable: hit
+      - if:
+          - condition: template
+            value_template: "{{ hit.found }}"
+        then:
+          # script.turn_on does not wait, so the spoken answer is not held up by the TV starting.
+          - action: script.turn_on
+            target:
+              entity_id: script.spotify_play_link_on_tv
+            data:
+              variables:
+                link: "{{ hit.uri }}"
+          - set_conversation_response: "{{ ('Pouštím ' ~ hit.name ~ ' na televizi.') if cs else ('Playing ' ~ hit.name ~ ' on the TV.') }}"
+        else:
+          - set_conversation_response: "{{ ('Na Spotify jsem nenašel nic pro ' ~ artist ~ '.') if cs else ('I could not find ' ~ artist ~ ' on Spotify.') }}"

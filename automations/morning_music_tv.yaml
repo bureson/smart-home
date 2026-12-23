@@ -1,0 +1,87 @@
+# Experiment: easy morning music on the living-room TV when someone gets up.
+# Installed in HA as automation id "morning_music_tv".
+#
+# Fires on the first bedroom motion between 06:00 and 06:30 on working days (Mon-Fri, Czech public
+# holidays excluded via binary_sensor.workday_sensor_cz), at most once a day, and only if the TV
+# is off, so it never interrupts something already on.
+#
+# The TV is muted while it starts, so live TV is not heard; it is set to a low volume, Spotify is
+# opened on the playlist, shuffle is switched on and it skips to a random track, then unmutes.
+# To change the music, replace the playlist link. To change loudness, edit volume_level (0-1).
+alias: Morning music on TV
+description: Plays easy morning music on the TV at low volume on the first bedroom motion between 06:00 and 06:30 on working days
+mode: single
+
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.bedroom_motion_sensor_motion
+    to: "on"
+
+conditions:
+  - condition: time
+    after: "06:00:00"
+    before: "06:30:00"
+  - condition: state
+    entity_id: binary_sensor.workday_sensor_cz
+    state: "on"
+  - condition: state
+    entity_id: media_player.living_room_lg_tv_qned913qe
+    state: "off"
+  # Once a day.
+  - condition: template
+    value_template: >-
+      {{ this.attributes.last_triggered is none
+         or as_local(this.attributes.last_triggered).date() < now().date() }}
+
+actions:
+  - action: media_player.turn_on
+    target:
+      entity_id: media_player.living_room_lg_tv_qned913qe
+  - wait_template: "{{ states('media_player.living_room_lg_tv_qned913qe') not in ['off', 'unavailable', 'unknown'] }}"
+    timeout: "00:00:40"
+    continue_on_timeout: false
+  - action: media_player.volume_mute
+    continue_on_error: true
+    target:
+      entity_id: media_player.living_room_lg_tv_qned913qe
+    data:
+      is_volume_muted: true
+  - action: media_player.volume_set
+    continue_on_error: true
+    target:
+      entity_id: media_player.living_room_lg_tv_qned913qe
+    data:
+      volume_level: 0.03
+  - delay: "00:00:05"
+  - action: script.spotify_play_link_on_tv
+    continue_on_error: true
+    data:
+      # "Easy Morning" playlist
+      link: spotify:playlist:2i6hwOVoJ9K9LXd67F850g
+  # Wait until Spotify reports it is playing on the TV, then shuffle and skip to a random track.
+  - wait_template: >-
+      {{ is_state('media_player.living_room_spotify', 'playing')
+         and 'webOS' in (state_attr('media_player.living_room_spotify', 'source') or '') }}
+    timeout: "00:00:40"
+    continue_on_timeout: true
+  - if:
+      - condition: template
+        value_template: "{{ wait.completed }}"
+    then:
+      - action: media_player.shuffle_set
+        continue_on_error: true
+        target:
+          entity_id: media_player.living_room_spotify
+        data:
+          shuffle: true
+      - action: media_player.media_next_track
+        continue_on_error: true
+        target:
+          entity_id: media_player.living_room_spotify
+      - delay: "00:00:02"
+  - action: media_player.volume_mute
+    continue_on_error: true
+    target:
+      entity_id: media_player.living_room_lg_tv_qned913qe
+    data:
+      is_volume_muted: false

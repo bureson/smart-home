@@ -338,14 +338,13 @@ views:
             title: Balcony
             grid_options:
               columns: full
-          # SONOFF CAM-S3W via the ONVIF integration. The card shows camera.balcony_camera, a still that the
-          # "Camera - balcony snapshot every 5 minutes" automation saves to /media/balcony_camera.jpg from the
-          # low-resolution profile; tapping opens the live stream of the main profile. The card entity must be
-          # the saved-file camera: if it is the live camera, the card ignores camera_image and fetches from it.
-          # Wide screens: half of the section beside the tiles. Phones: full width.
+          # SONOFF CAM-S3W via the ONVIF integration. The card shows the live stream of the low-resolution
+          # profile (640x360); tapping opens the live stream of the main profile. Home Assistant relays the
+          # video without re-encoding it (WebRTC on the home network, HLS when away).
+          # Wide screens: live camera and timelapse side by side, tiles in one row below. Phones: stacked.
           - type: picture-entity
-            entity: camera.balcony_camera
-            camera_view: auto
+            entity: camera.cam_s3w_profile_1
+            camera_view: live
             fit_mode: cover
             show_name: false
             show_state: false
@@ -358,9 +357,20 @@ views:
             grid_options:
               columns: 12
               rows: 4
+          # Timelapse: a slideshow of the last 6 hours (one frame every 5 minutes), served from
+          # /config/www/<timelapse folder>/index.html (source: www/timelapse/index.html in this repo). The live
+          # folder name has a random suffix because files under /local are reachable without login.
+          - type: iframe
+            url: /local/timelapse-XXXXXXXXXX/index.html
+            visibility:
+              - condition: screen
+                media_query: "(min-width: 601px)"
+            grid_options:
+              columns: 12
+              rows: 4
           - type: picture-entity
-            entity: camera.balcony_camera
-            camera_view: auto
+            entity: camera.cam_s3w_profile_1
+            camera_view: live
             show_name: false
             show_state: false
             tap_action:
@@ -371,12 +381,22 @@ views:
                 media_query: "(max-width: 600px)"
             grid_options:
               columns: full
-          # Four tiles, two per row, beside the camera
+          - type: iframe
+            url: /local/timelapse-XXXXXXXXXX/index.html
+            aspect_ratio: "16:9"
+            visibility:
+              - condition: screen
+                media_query: "(max-width: 600px)"
+            grid_options:
+              columns: full
+          # Four tiles. The live dashboards hold this grid twice: four across in one full-width row on wide
+          # screens (columns: 4, rows: 1) and two per row on phones (columns: 2, rows: 2), each with the
+          # matching screen visibility condition. Shown here once, in the phone form.
           - type: grid
             columns: 2
             square: false
             grid_options:
-              columns: 12
+              columns: full
               rows: 2
             cards:
               - type: custom:mushroom-template-card

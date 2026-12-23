@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<!--
+  Balcony timelapse: a slideshow of the last 6 hours, one frame every 5 minutes.
+
+  Lives in Home Assistant under /config/www/<timelapse folder>/index.html and is shown on the
+  dashboards in a webpage (iframe) card. The automation "Camera - balcony snapshot every 5 minutes"
+  saves frame_00.jpg ... frame_71.jpg into the same folder as a ring: the frame number is
+  (UTC time / 5 minutes) mod 72, so each file is overwritten after 6 hours.
+
+  The page works out which file belongs to which time from the clock alone, checks each file's
+  Last-Modified time so stale or missing frames are skipped, and re-checks every minute.
+  Tap the picture to pause or resume; drag the slider to scrub.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balcony timelapse</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { font: 500 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
+         -webkit-user-select: none; user-select: none; }
+  #stage { position: absolute; inset: 0; cursor: pointer; }
+  #frame { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #frame[hidden] { display: none; }
+  .pill { position: absolute; padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, .55);
+          font-variant-numeric: tabular-nums; pointer-events: none; }
+  #time { left: 10px; top: 10px; font-size: 15px; }
+  #state { right: 10px; top: 10px; }
+  #state:empty { display: none; }
+  #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+           text-align: center; padding: 16px; color: #bbb; font-size: 14px; line-height: 1.4; }
+  #empty[hidden] { display: none; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 12px 10px;
+         background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
+  #seek { width: 100%; margin: 0; height: 20px; accent-color: #e8c15a; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="frame" alt="" hidden>
+  <div id="empty" hidden></div>
+</div>
+<div id="time" class="pill" hidden></div>
+<div id="state" class="pill"></div>
+<div id="bar"><input id="seek" type="range" min="0" max="0" value="0" step="1" aria-label="Timelapse position"></div>
+
+<script>
+(() => {
+  const SLOT_MS = 5 * 60 * 1000;   // one frame every 5 minutes
+  const SLOTS = 72;                // 72 frames = 6 hours
+  const SETTLE_MS = 45 * 1000;     // give the camera time to save the newest frame
+  const TOLERANCE_MS = 4 * 60 * 1000;
+  const FRAME_MS = 170;            // playback speed: about 6 frames a second
+  const HOLD_LAST_MS = 2500;       // pause on the newest frame before looping
+
+  const czech = (navigator.language || "").toLowerCase().startsWith("cs");
+  const TEXT = czech
+    ? { empty: "Zatím nejsou žádné snímky. Nový přibude každých 5 minut.", paused: "Pozastaveno" }
+    : { empty: "No frames yet. A new one is added every 5 minutes.", paused: "Paused" };
+
+  const img = document.getElementById("frame");
+  const timeEl = document.getElementById("time");
+  const stateEl = document.getElementById("state");
+  const emptyEl = document.getElementById("empty");
+  const seek = document.getElementById("seek");
+  const stage = document.getElementById("stage");
+
+  const cache = new Map();   // slot index k -> { time: Date, url: objectURL } or null when unusable
+  let frames = [];           // usable frames, oldest first
+  let pos = 0;
+  let playing = true;
+  let timer = null;
+
+  const pad = (n) => String(n).padStart(2, "0");
+  const label = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
+
+  async function loadSlot(k) {
+    const expected = k * SLOT_MS;
+    const name = "frame_" + pad(((k % SLOTS) + SLOTS) % SLOTS) + ".jpg?v=" + k;
+    try {
+      const r = await fetch(name, { cache: "no-cache" });
+      if (!r.ok) return null;
+      const modified = Date.parse(r.headers.get("Last-Modified") || "");
+      // The file must have been written for this slot, not 6 hours earlier.
+      if (!Number.isFinite(modified) || Math.abs(modified - expected) > TOLERANCE_MS) return null;
+      const blob = await r.blob();
+      return { time: new Date(expected), url: URL.createObjectURL(blob) };
+    } catch {
+      return null;
+    }
+  }
+
+  async function refresh() {
+    const newest = Math.floor((Date.now() - SETTLE_MS) / SLOT_MS);
+    const wanted = [];
+    for (let k = newest - SLOTS + 1; k <= newest; k++) wanted.push(k);
+
+    // Forget slots that have left the 6-hour window.
+    for (const [k, f] of cache) {
+      if (k < wanted[0]) { if (f) URL.revokeObjectURL(f.url); cache.delete(k); }
+    }
+    // Load what is missing. A slot that failed is retried only while it is recent.
+    const todo = wanted.filter((k) => !cache.has(k) || (cache.get(k) === null && k >= newest - 1));
+    const results = await Promise.all(todo.map(loadSlot));
+    todo.forEach((k, i) => cache.set(k, results[i]));
+
+    const wasAtEnd = pos >= frames.length - 1;
+    frames = wanted.map((k) => cache.get(k)).filter(Boolean);
+    seek.max = Math.max(frames.length - 1, 0);
+    if (frames.length === 0) {
+      img.hidden = true; timeEl.hidden = true;
+      emptyEl.textContent = TEXT.empty; emptyEl.hidden = false;
+      return;
+    }
+    emptyEl.hidden = true;
+    if (!playing && wasAtEnd) pos = frames.length - 1;
+    show(Math.min(pos, frames.length - 1));
+  }
+
+  function show(i) {
+    pos = i;
+    const f = frames[i];
+    if (!f) return;
+    img.src = f.url; img.hidden = false;
+    timeEl.textContent = label(f.time); timeEl.hidden = false;
+    seek.value = i;
+  }
+
+  function tick() {
+    timer = null;
+    if (!playing) return;
+    if (frames.length > 1) show((pos + 1) % frames.length);
+    const atEnd = pos === frames.length - 1;
+    timer = setTimeout(tick, atEnd ? HOLD_LAST_MS : FRAME_MS);
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    stateEl.textContent = on ? "" : TEXT.paused;
+    clearTimeout(timer); timer = null;
+    if (on) timer = setTimeout(tick, FRAME_MS);
+  }
+
+  stage.addEventListener("click", () => setPlaying(!playing));
+  seek.addEventListener("input", () => { setPlaying(false); show(Number(seek.value)); });
+
+  // Do not keep cycling images while the dashboard tab is in the background.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { clearTimeout(timer); timer = null; }
+    else { refresh(); if (playing && !timer) timer = setTimeout(tick, FRAME_MS); }
+  });
+
+  refresh().then(() => setPlaying(true));
+  setInterval(() => { if (!document.hidden) refresh(); }, 60 * 1000);
+})();
+</script>
+</body>
+</html>
