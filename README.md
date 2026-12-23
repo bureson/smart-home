@@ -27,6 +27,8 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 | [`automations/`](automations) | Copies of the automations: thermostat sync, voice commands, morning music |
 | [`scripts/spotify_find.yaml`](scripts/spotify_find.yaml) | Script that looks up an artist on Spotify by name |
 | [`www/timelapse/index.html`](www/timelapse/index.html) | The balcony timelapse page shown on the dashboard |
+| [`scripts/pi_power.py`](scripts/pi_power.py) | Reads the Pi 5's supply voltage, power draw and firmware flags for Home Assistant |
+| [`watcher/watch.sh`](watcher/watch.sh) | Runs on a second Pi and sends a push message when Home Assistant stops answering |
 
 > [!IMPORTANT]
 > **Nothing is loaded from this repo.** Home Assistant keeps dashboards, automations and scripts in its own storage; the files here are a readable copy.
@@ -53,7 +55,7 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 │                                 │  temp · humidity · sunrise · sunset│
 ├─────────────────────────────────┼────────────────────────────────────┤
 │  Vacuum                         │  Raspberry Pi                      │
-│  controls · suction · battery   │  CPU temp · CPU · memory · disk    │
+│  controls · suction · battery   │  temp · fan · CPU · memory · disk  │
 └─────────────────────────────────┴────────────────────────────────────┘
 ```
 
@@ -67,7 +69,7 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 | ⛅ **Weather** | Current conditions and a five-day forecast |
 | 🌇 **Balcony** | Live camera, 6-hour timelapse, temperature, humidity, sunrise, sunset |
 | 🤖 **Vacuum** | Robot vacuum controls, suction, battery, maintenance *(live dashboard only)* |
-| 🍓 **Raspberry Pi** | CPU temperature, processor, memory and disk use |
+| 🍓 **Raspberry Pi** | CPU temperature, fan speed, processor, memory and disk use, supply voltage |
 
 📱 **Responsive:** on wide screens the Balcony section shows the live camera and the timelapse side by side, with the four tiles in one row below. On phones everything stacks: camera, timelapse, then the tiles two per row.
 
@@ -200,6 +202,37 @@ Two Assist pipelines: English with the built-in agent, and Czech with Google AI 
 | "Pusť Kabát na televizi" / "Play Queen on the TV" | The TV turns on and plays that artist from Spotify |
 | "Spusť vysávání" / "Co dělá vysavač?" | Starts the robot vacuum, or reports what it is doing |
 
+### 🩺 Pi health
+
+*System Monitor, plus three command-line sensors. Added after the Pi 5 switched itself off on its first day (see [Hardware notes](#-hardware-notes)).*
+
+Everything below is recorded in history, so the minutes before a future stop can be read back.
+
+| Sensor | What it shows |
+|---|---|
+| `sensor.system_monitor_processor_temperature` | CPU temperature. Settles around 50 °C at idle, where the case fan holds it |
+| `sensor.system_monitor_pwmfan_fan_speed` | Fan speed in rpm. The Pi only runs the fan when warm, so 0 is normal below about 50 °C |
+| `sensor.pi_supply_voltage` | Voltage arriving at the USB-C input, normally about 5.1 V |
+| `sensor.pi_power_draw` | Approximate power the board is using, in watts. USB devices and the fan are not included |
+| `sensor.pi_throttle_flags` | Firmware warning flags. `0x0` is healthy; bit 16 (`0x10000`) means undervoltage has occurred since boot |
+
+- The last three come from [`scripts/pi_power.py`](scripts/pi_power.py), which lives in the config folder as `/config/pi_power.py`. It asks the Pi's firmware the same questions as `vcgencmd pmic_read_adc` and `vcgencmd get_throttled`, and runs every 15 seconds from a `command_line:` block in `configuration.yaml`. The script's header shows the three readings it accepts.
+- On the dashboard the fan card turns red when the fan is stopped while the CPU is above 55 °C, and the voltage card turns amber below 4.9 V and red below 4.75 V.
+- A reading every 15 seconds will not catch a dip of a few milliseconds. The throttle flags and `binary_sensor.raspberry_pi_power_status` are the detectors for that.
+
+### 🔔 Watcher
+
+*A Raspberry Pi 3 Model B+ named `pi-watch`, running Raspberry Pi OS Lite on Wi-Fi.*
+
+Nothing on the Pi 5 can report that the Pi 5 is down, so the old Pi watches it from outside.
+
+- [`watcher/watch.sh`](watcher/watch.sh) runs every minute from the crontab of the user `pi-watcher` and requests `http://homeassistant.local/manifest.json`.
+- After three failed checks in a row it sends **Home Assistant is not responding** through [ntfy](https://ntfy.sh), and **Home Assistant is back** with the length of the outage once it answers again.
+- If the router does not answer either, the watcher treats itself as offline and stays quiet. Messages that cannot be sent are kept and retried every minute.
+- It looks the name up on every check and falls back to the last address that worked, so no fixed IP address is needed.
+- The ntfy topic is in `~/ha-watch/config` on the watcher as `NTFY_TOPIC=...`, and the phone subscribes to the same topic in the ntfy app. Anyone who knows the topic can read the alerts, so it is not recorded in this repo.
+- A planned update or reboot of the Pi 5 that takes longer than three minutes alerts too. Nothing watches the watcher itself.
+
 ## 🍓 Hardware notes
 
 Home Assistant OS runs on a **Raspberry Pi 5 with 4 GB of memory**, booting from an SD card. Memory use sits around 15 to 30 %.
@@ -210,6 +243,12 @@ Two things needed attention after the restore:
 
 - Zigbee asked whether to restore the network settings from the backup. Restoring kept every device paired.
 - The Bluetooth entry still pointed at the old Pi's adapter and had to be replaced with the new one.
+
+The Pi 5 sits in the official Raspberry Pi case with its fan, on the official 27 W power supply. The status light on the case is also the power button.
+
+**Unexplained power-off, 2026-12-23.** After about five hours of running, the Pi 5 switched itself off at 11:54 and stayed off with a red status light until it was unplugged and plugged back in. The logs show no shutdown, no undervoltage warning and no storage errors. The one clue is that the CPU temperature climbed from 52 °C to 60 °C over the last 14 minutes while the processor was idle. The cause was not found. The [Pi health](#-pi-health) sensors and the [watcher](#-watcher) were added so that a repeat can be narrowed down.
+
+The old Pi 3 Model B+ now runs the watcher.
 
 ---
 
