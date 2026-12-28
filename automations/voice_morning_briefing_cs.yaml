@@ -1,0 +1,73 @@
+# Czech voice command for a spoken briefing (Assist pipeline "Česky").
+# Installed in HA as automation id "voice_morning_briefing_cs".
+#
+# Says, in this order: a greeting that fits the time of day, the weekday and whether it is a working
+# day, the balcony temperature, today's forecast (from sensor.weather_forecast_daily) and the news
+# highlights from sensor.morning_news. If that news is older than 3 hours, the automation
+# "Morning news - prepare" is run first (one Google AI request, a few seconds), so AI credits are
+# only used when someone asks. Each part is skipped if its data is missing.
+# Sentence syntax: (a|b) = one of, [x] = optional.
+alias: Hlas - ranní přehled (CZ)
+description: Czech voice command for a spoken briefing: greeting, day, outside temperature, today's forecast and news highlights
+mode: single
+
+triggers:
+  - trigger: conversation
+    command:
+      - "dobré (ráno|jitro)"
+      - "dobrý (den|večer)"
+      - "[řekni mi|pověz mi|dej mi|chci] [ranní|denní|dnešní] (přehled|shrnutí|souhrn|briefing)"
+      - "co je [dnes|dneska] nového"
+      - "(jaké|jaký) (jsou|je) [dnes|dneska|dnešní] (zprávy|novinky|přehled)"
+      - "[řekni mi|pověz mi|přečti mi] [dnešní] (zprávy|novinky)"
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ (now() - (as_datetime(states('sensor.morning_news')) or as_datetime('2000-01-01T00:00:00+00:00'))).total_seconds() > 3 * 3600 }}"
+    then:
+      - action: automation.trigger
+        continue_on_error: true
+        target:
+          entity_id: automation.morning_news_prepare
+        data:
+          skip_condition: true
+      # The sensor updates a moment after the automation finishes.
+      - wait_template: "{{ (now() - (as_datetime(states('sensor.morning_news')) or as_datetime('2000-01-01T00:00:00+00:00'))).total_seconds() < 120 }}"
+        timeout: "00:00:05"
+        continue_on_timeout: true
+  - set_conversation_response: |-
+      {%- set ns = namespace(parts=[]) -%}
+      {%- macro deg(v) -%}
+      {%- set a = v | abs -%}
+      {%- set whole = a == a | int -%}
+      {{ 'minus ' if v < 0 else '' }}{{ (a | int | string) if whole else ('%.1f' | format(a) | replace('.', ',')) }} {{ 'stupně' if not whole else 'stupeň' if a == 1 else 'stupně' if 2 <= a <= 4 else 'stupňů' }}
+      {%- endmacro -%}
+      {%- set h = now().hour -%}
+      {%- set ns.parts = ns.parts + ['Dobré ráno.' if h < 10 else 'Dobrý den.' if h < 18 else 'Dobrý večer.'] -%}
+      {%- set days = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'] -%}
+      {%- set wd = states('binary_sensor.workday_sensor_cz') -%}
+      {%- set ns.parts = ns.parts + ['Dnes je ' ~ days[now().weekday()] ~ (', pracovní den.' if wd == 'on' else ', volný den.' if wd == 'off' else '.')] -%}
+      {%- set raw = states('sensor.balcony_balcony_temperature_sensor_temperature') -%}
+      {%- if raw | is_number -%}
+      {%- set t = raw | float | round(1) -%}
+      {%- set a = t | abs -%}
+      {%- set ns.parts = ns.parts + ['Venku ' ~ ('jsou' if a == a | int and 2 <= a <= 4 else 'je') ~ ' ' ~ (deg(t) | trim) ~ '.'] -%}
+      {%- endif -%}
+      {%- set fc = state_attr('sensor.weather_forecast_daily', 'forecast') -%}
+      {%- if fc and fc[0] is mapping -%}
+      {%- set f = fc[0] -%}
+      {%- set desc = {'sunny': 'slunečno', 'clear-night': 'jasno', 'partlycloudy': 'polojasno', 'cloudy': 'zataženo', 'rainy': 'déšť', 'pouring': 'silný déšť', 'snowy': 'sněžení', 'snowy-rainy': 'déšť se sněhem', 'fog': 'mlha', 'windy': 'větrno', 'windy-variant': 'větrno', 'lightning': 'bouřky', 'lightning-rainy': 'bouřky s deštěm', 'hail': 'kroupy'}.get(f.condition) -%}
+      {%- set hi = (deg(f.temperature | float | round(0)) | trim) if f.temperature | is_number else none -%}
+      {%- set lo = (deg(f.templow | float | round(0)) | trim) if f.templow | is_number else none -%}
+      {%- set bits = [desc, ('nejvýše ' ~ hi) if hi else none, ('nejméně ' ~ lo) if lo else none] | select | list -%}
+      {%- if bits -%}
+      {%- set ns.parts = ns.parts + ['Předpověď na dnešek: ' ~ bits | join(', ') ~ '.'] -%}
+      {%- endif -%}
+      {%- endif -%}
+      {%- set news = state_attr('sensor.morning_news', 'text') -%}
+      {%- set ts = as_datetime(states('sensor.morning_news')) -%}
+      {%- if news and ts is not none and (now() - ts).total_seconds() < 20 * 3600 -%}
+      {%- set ns.parts = ns.parts + ['A teď zprávy. ' ~ news] -%}
+      {%- endif -%}
+      {{ ns.parts | join(' ') }}

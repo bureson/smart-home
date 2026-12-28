@@ -1,61 +1,68 @@
-# Voice commands that play a named artist from Spotify on the living-room TV (Czech and English).
+# Voice commands that play a named song, artist, album or playlist from Spotify on the
+# living-room TV (Czech and English).
 # Installed in HA as automation id "voice_spotify_tv".
 #
-# How it works: the spoken name goes to script.spotify_find (see scripts/spotify_find.yaml), which
-# returns the best-matching Spotify artist. script.spotify_play_link_on_tv then turns the TV on if
-# needed and opens the Spotify app on that artist, which starts playing by itself.
-# The answer is given straight away; the TV takes about 25 seconds to start playing from off.
+# How it works: the spoken name goes to script.spotify_play_on_tv (see
+# scripts/spotify_play_on_tv.yaml), which finds it on Spotify and opens the Spotify app on the TV
+# on that item, which starts playing by itself. The answer is given straight away; the TV takes
+# about 25 seconds to start playing from off.
+#
+# A leading word picks what to look for: "písničku / song" a track, "skupinu / kapelu / music by"
+# an artist, "album", "playlist". Without one the search decides between an artist and a song.
+# A mention of Spotify itself ("... ze Spotify", "... in Spotify") is dropped from the name.
 #
 # "Pusť Spotify na televizi" only opens the app (script.spotify_on_tv).
-# Sentence syntax: (a|b) = one of, [x] = optional, {artist} = any words.
+# Anything these sentences miss (a misheard verb, no verb) goes to the Google AI agent, which can
+# call script.spotify_play_on_tv itself.
+# Sentence syntax: (a|b) = one of, [x] = optional, {what} = any words.
 alias: Hlas - Spotify na televizi (CZ/EN)
-description: Voice commands that play a named artist from Spotify on the living-room TV
+description: Voice commands that play a named song, artist, album or playlist from Spotify on the living-room TV
 mode: single
 
 triggers:
   - trigger: conversation
     id: cs
     command:
-      - "(pusť|pust|zahraj|přehraj|hraj) [mi] [skupinu|kapelu|interpreta|zpěváka|zpěvačku|hudbu od|písničky od|něco od] {artist} na (televizi|telce|televizoru|tv)"
-      - "(pusť|pust|zahraj|přehraj|hraj) [mi] na (televizi|telce|televizoru|tv) [skupinu|kapelu|interpreta|zpěváka|zpěvačku|hudbu od|písničky od|něco od] {artist}"
-      - "chci [slyšet|poslouchat] [skupinu|kapelu|interpreta|zpěváka|zpěvačku|hudbu od|písničky od|něco od] {artist} na (televizi|telce|televizoru|tv)"
+      - "(pusť|pust|zahraj|přehraj|hraj) [mi] {what} (na|v|ve) (televizi|telce|televizoru|tv)"
+      - "(pusť|pust|zahraj|přehraj|hraj) [mi] (na|v|ve) (televizi|telce|televizoru|tv) {what}"
+      - "chci [slyšet|poslouchat] {what} (na|v|ve) (televizi|telce|televizoru|tv)"
   - trigger: conversation
     id: en
     command:
-      - "play [some] [music by|songs by|something by] {artist} on [the] (tv|television)"
-      - "play [some] [music by|songs by|something by] {artist} on [the] (tv|television) [please]"
+      - "play {what} on [the] (tv|television) [please]"
 
 actions:
   - variables:
       cs: "{{ trigger.id == 'cs' }}"
-      # Drop a leading filler word in case the wildcard swallowed it ("skupinu Queen" -> "Queen").
-      artist: "{{ trigger.slots.artist | trim | regex_replace('^(skupinu|kapelu|interpreta|zpěváka|zpěvačku|hudbu od|písničky od|něco od|some|music by|songs by|something by)\\s+', '', ignorecase=True) }}"
+      # The words without a mention of Spotify itself ("X ze Spotify", "X in Spotify").
+      said: >-
+        {{ trigger.slots.what | trim | regex_replace('\\s*\\b(na|ze|z|ve|v|in|on|from)\\s+(spotify|spotifaj|spotifaji|spotifaje|spotifi)\\b', '', ignorecase=True) | trim }}
+  - variables:
+      kind: >-
+        {% set s = said | lower %}{% if s is match('(písničku|píseň|skladbu|song|the song)\\s') %}track{% elif s is match('(album|the album)\\s') %}album{% elif s is match('(playlist|the playlist)\\s') %}playlist{% elif s is match('(skupinu|kapelu|interpreta|zpěváka|zpěvačku|hudbu od|písničky od|něco od|music by|songs by|something by)\\s') %}artist{% else %}auto{% endif %}
+      name: >-
+        {{ said | regex_replace('^(písničku|píseň|skladbu|song|the song|the album|album|the playlist|playlist|skupinu|kapelu|interpreta|zpěváka|zpěvačku|hudbu od|písničky od|něco od|music by|songs by|something by|some)\\s+', '', ignorecase=True) | trim }}
   - choose:
       - conditions:
           - condition: template
-            value_template: "{{ artist | lower in ['spotify', 'spotifaj'] }}"
+            value_template: "{{ name | lower in ['', 'spotify', 'spotifaj', 'spotifi'] }}"
         sequence:
           - action: script.turn_on
             target:
               entity_id: script.spotify_on_tv
           - set_conversation_response: "{{ 'Zapínám Spotify na televizi.' if cs else 'Opening Spotify on the TV.' }}"
     default:
-      - action: script.spotify_find
+      # Returns once the item is found; it does not wait for the TV to start.
+      - action: script.spotify_play_on_tv
         data:
-          query: "{{ artist }}"
-          type: artist
+          query: "{{ name }}"
+          type: "{{ kind }}"
         response_variable: hit
       - if:
           - condition: template
             value_template: "{{ hit.found }}"
         then:
-          # script.turn_on does not wait, so the spoken answer is not held up by the TV starting.
-          - action: script.turn_on
-            target:
-              entity_id: script.spotify_play_link_on_tv
-            data:
-              variables:
-                link: "{{ hit.uri }}"
-          - set_conversation_response: "{{ ('Pouštím ' ~ hit.name ~ ' na televizi.') if cs else ('Playing ' ~ hit.name ~ ' on the TV.') }}"
+          - set_conversation_response: >-
+              {% set by = ((' od ' if cs else ' by ') ~ hit.artist) if hit.artist else '' %}{{ ('Pouštím ' ~ hit.name ~ by ~ ' na televizi.') if cs else ('Playing ' ~ hit.name ~ by ~ ' on the TV.') }}
         else:
-          - set_conversation_response: "{{ ('Na Spotify jsem nenašel nic pro ' ~ artist ~ '.') if cs else ('I could not find ' ~ artist ~ ' on Spotify.') }}"
+          - set_conversation_response: "{{ ('Na Spotify jsem nenašel nic pro ' ~ name ~ '.') if cs else ('I could not find ' ~ name ~ ' on Spotify.') }}"

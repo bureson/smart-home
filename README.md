@@ -25,8 +25,9 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 | [`themes/night-sky.yaml`](themes/night-sky.yaml) | Dark theme with a gold accent |
 | [`themes/glass.yaml`](themes/glass.yaml) | Frosted-glass theme with light and dark modes |
 | [`automations/`](automations) | Copies of the automations: thermostat sync, voice commands, morning music |
-| [`scripts/spotify_find.yaml`](scripts/spotify_find.yaml) | Script that looks up an artist on Spotify by name |
-| [`www/timelapse/index.html`](www/timelapse/index.html) | The balcony timelapse page shown on the dashboard |
+| [`scripts/spotify_find.yaml`](scripts/spotify_find.yaml) | Script that looks up a song, artist, album or playlist on Spotify by name |
+| [`scripts/spotify_play_on_tv.yaml`](scripts/spotify_play_on_tv.yaml) | Script that finds music by name and plays it on the TV; also callable by the Czech voice agent |
+| [`www/timelapse/index.html`](www/timelapse/index.html) | The balcony timelapse page, opened from the dashboard's Timelapse button |
 | [`scripts/pi_power.py`](scripts/pi_power.py) | Reads the Pi 5's supply voltage, power draw and firmware flags for Home Assistant |
 | [`watcher/watch.sh`](watcher/watch.sh) | Runs on a second Pi and sends a push message when Home Assistant stops answering |
 
@@ -49,10 +50,10 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 │  TV            │                │                │                   │
 ├────────────────┴────────────────┼────────────────┴───────────────────┤
 │  Weather                        │  Balcony                           │
-│  now · 5-day forecast           │  ┌────────┐ ┌───────────┐          │
-│                                 │  │  live  │ │ timelapse │          │
-│                                 │  └────────┘ └───────────┘          │
-│                                 │  temp · humidity · sunrise · sunset│
+│  ┌────────┐  now                │  ┌────────┐  temp                  │
+│  │  rain  │  today              │  │  live  │  humidity              │
+│  │  radar │  next four days     │  │        │  sunrise · sunset      │
+│  └────────┘                     │  └────────┘  [ Timelapse ]         │
 ├─────────────────────────────────┼────────────────────────────────────┤
 │  Vacuum                         │  Raspberry Pi                      │
 │  controls · suction · battery   │  temp · fan · CPU · memory · disk  │
@@ -66,12 +67,12 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 | 💻 **Office** | Lamp, thermostat |
 | 🛏️ **Bedroom** | Light strip, temperature |
 | 🚪 **Hall** | Thermostat |
-| ⛅ **Weather** | Current conditions and a five-day forecast |
-| 🌇 **Balcony** | Live camera, 6-hour timelapse, temperature, humidity, sunrise, sunset |
+| ⛅ **Weather** | Rain radar map, current conditions and a five-day forecast |
+| 🌇 **Balcony** | Live camera, temperature, humidity, sunrise, sunset, and a button that opens the 6-hour timelapse |
 | 🤖 **Vacuum** | Robot vacuum controls, suction, battery, maintenance *(live dashboard only)* |
 | 🍓 **Raspberry Pi** | CPU temperature, fan speed, processor, memory and disk use, supply voltage |
 
-📱 **Responsive:** on wide screens the Balcony section shows the live camera and the timelapse side by side, with the four tiles in one row below. On phones everything stacks: camera, timelapse, then the tiles two per row.
+📱 **Responsive:** on wide screens the Balcony section shows the live camera on the left, with the four tiles and the Timelapse button beside it. On phones everything stacks: camera, the tiles two per row, then the button. The Weather section works the same way: the radar map on the left with the current conditions and forecast tiles beside it, and on phones the map, the current conditions, then the five days in one row.
 
 ## 🎨 Themes
 
@@ -105,7 +106,7 @@ Translucent cards with a 16 px blur over a soft gradient, in both light and dark
 Through HACS:
 
 - [Mushroom](https://github.com/piitaya/lovelace-mushroom)
-- [card-mod](https://github.com/thomasloven/lovelace-card-mod), used for the floating voice button on the live dashboard
+- [card-mod](https://github.com/thomasloven/lovelace-card-mod), used for the floating voice button and to size the timelapse page on the live dashboard
 
 </details>
 
@@ -154,14 +155,22 @@ These live in Home Assistant, not in this repo, and the dashboard relies on them
 
 ### 🎞️ Balcony timelapse
 
-A slideshow of the last 6 hours, one frame every 5 minutes, next to the live camera.
+A slideshow of the last 6 hours, one frame every minute. It has its own page, opened with the **Timelapse** button in the Balcony section; the back arrow returns to the dashboard.
 
-- The automation **Camera - balcony snapshot every 5 minutes** saves each still into a ring of 72 files, `frame_00.jpg` to `frame_71.jpg`, so a file is overwritten after 6 hours.
-- The page [`www/timelapse/index.html`](www/timelapse/index.html) sits in the same folder under `/config/www` and is shown in a webpage card. It plays the frames oldest to newest, shows the time of each one, and skips frames that are missing or stale.
+- The automation **Camera - balcony snapshot every minute** saves each low-resolution still (about 26 KB) into a ring of 360 files, `frame_000.jpg` to `frame_359.jpg`, so a file is overwritten after 6 hours.
+- The page [`www/timelapse/index.html`](www/timelapse/index.html) sits in the same folder under `/config/www` and is shown on that page in a centred 16:9 box, at most 1280 px wide. It plays the frames oldest to newest, shows the time of each one, and skips frames that are missing or stale.
+- The whole frame is always shown; if the box ever has a different shape, black bars fill the gap.
 - Tap to pause or resume; drag the slider to scrub.
 
 > [!NOTE]
 > Files under `/config/www` are served without login. The live folder therefore has a random suffix in its name, which is not recorded in this repo.
+
+### 🌧️ Rain radar
+
+The Weather section shows a rain radar map: on the left half on wide screens, full width on phones. You can drag it, zoom it and use Windy's own controls; scrolling with the pointer or a finger on the map moves the map, not the dashboard.
+
+- The map is [Windy](https://www.windy.com)'s embeddable one, loaded by the browser straight from windy.com, so it needs internet access and nothing is installed in Home Assistant.
+- It is centred by the `lat` and `lon` in the card's URL. They are rounded to one decimal, which is enough for a radar map and keeps the exact address out of the URL.
 
 ### 📺 TV
 
@@ -169,7 +178,7 @@ A slideshow of the last 6 hours, one frame every 5 minutes, next to the live cam
 
 - The automation **TV - turn on (Wake-on-LAN)** lets Home Assistant switch the TV on. Without it the integration can only switch it off.
 - The script **Spotify on TV** turns the TV on if needed and opens the Spotify app.
-- The script **Spotify - play link on TV** does the same and starts a given playlist, album or artist.
+- The script **Spotify - play link on TV** does the same and starts a given playlist, album, artist or song.
 
 ### 🎵 Spotify
 
@@ -177,7 +186,9 @@ A slideshow of the last 6 hours, one frame every 5 minutes, next to the live cam
 
 - The integration shows what is playing and gives play, pause, skip and volume controls. It cannot search by name.
 - The script **Spotify - find** ([`scripts/spotify_find.yaml`](scripts/spotify_find.yaml)) fills that gap by asking Spotify's search API directly. It needs two `rest_command` entries in `configuration.yaml` and the Spotify app's client ID and secret in `secrets.yaml`; the script file shows the exact lines.
-- Spotify's search almost always returns something, so a misheard name plays some other artist. The spoken reply says which one was picked.
+- Asked without a type, it picks between an artist and a song: "Queen" gives the band, "Feliz Navidad" the song.
+- The script **Spotify - play on TV** ([`scripts/spotify_play_on_tv.yaml`](scripts/spotify_play_on_tv.yaml)) joins the two: it finds the name and starts it on the TV. It is exposed to Assist, so the Google AI agent can call it when a spoken request does not match the fixed sentences, for example when the verb was misheard.
+- Spotify's search almost always returns something, so a misheard name plays something else. The spoken reply says what was picked.
 
 ### ☀️ Morning music
 
@@ -186,7 +197,15 @@ A slideshow of the last 6 hours, one frame every 5 minutes, next to the live cam
 - Fires on the first bedroom motion between 06:00 and 06:30 on working days. Weekends and Czech public holidays are skipped through the Workday integration.
 - Runs at most once a day, and only if the TV is off.
 - The TV starts muted, is set to volume 3, opens a morning playlist on Spotify with shuffle on, then unmutes.
-- Nothing stops the music; someone has to turn the TV off.
+- Half an hour later the TV turns off again, unless it has been switched to another app or input in the meantime.
+
+### 📰 Briefing
+
+*Automations **Morning news - prepare** and **Hlas - ranní přehled (CZ)**, both in [`automations/`](automations).*
+
+- "Dobré ráno" answers with a greeting, the weekday and whether it is a working day, the balcony temperature, today's forecast and three news highlights.
+- The news comes from the České noviny magazine RSS feed. Google AI picks three items and writes one short spoken sentence for each. This runs only when someone asks: the text is kept in `sensor.morning_news` and reused for 3 hours, so a day without the phrase uses no AI credits.
+- It works from headlines and teasers only, not full articles.
 
 ### 🎙️ Voice
 
@@ -200,6 +219,8 @@ Two Assist pipelines: English with the built-in agent, and Czech with Google AI 
 | "Turn on the TV" / "Zapni televizi" | The TV wakes up |
 | "Turn on Spotify on TV" | The TV opens Spotify |
 | "Pusť Kabát na televizi" / "Play Queen on the TV" | The TV turns on and plays that artist from Spotify |
+| "Pusť Feliz Navidad v televizi" / "Play Feliz Navidad in Spotify on the TV" | The TV plays that song; "písničku", "album" or "playlist" before the name says which kind is meant |
+| "Dobré ráno" / "Jaké jsou dnešní zprávy?" | Spoken briefing: day, temperature, forecast and three news highlights |
 | "Spusť vysávání" / "Co dělá vysavač?" | Starts the robot vacuum, or reports what it is doing |
 
 ### 🩺 Pi health
@@ -232,6 +253,16 @@ Nothing on the Pi 5 can report that the Pi 5 is down, so the old Pi watches it f
 - It looks the name up on every check and falls back to the last address that worked, so no fixed IP address is needed.
 - The ntfy topic is in `~/ha-watch/config` on the watcher as `NTFY_TOPIC=...`, and the phone subscribes to the same topic in the ntfy app. Anyone who knows the topic can read the alerts, so it is not recorded in this repo.
 - A planned update or reboot of the Pi 5 that takes longer than three minutes alerts too. Nothing watches the watcher itself.
+
+### 💾 Backups
+
+*Home Assistant's built-in backups, with the Google Drive integration as the second location.*
+
+- A full, encrypted backup is made every night at around 05:00: settings, history database and add-ons, about 35 MB.
+- Each one is stored on the Pi's SD card and in a **Home Assistant** folder in Google Drive. The last 7 are kept in both places; older ones are deleted automatically.
+- The Drive sign-in goes through an OAuth client in the user's own Google Cloud project. Its consent screen must stay **In production**: in Testing mode Google expires the sign-in after 7 days and uploads stop.
+- The encryption key is needed to restore onto a fresh install. It is in the emergency kit under **Settings → System → Backups** and must be kept somewhere other than the Pi.
+- Nothing alerts when a backup or an upload fails.
 
 ## 🍓 Hardware notes
 

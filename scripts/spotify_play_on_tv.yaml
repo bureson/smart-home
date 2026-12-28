@@ -1,0 +1,55 @@
+# Finds a song, artist, album or playlist on Spotify by name and plays it on the living-room TV.
+# Installed in HA as script id "spotify_play_on_tv". Returns {found, name, type, artist}.
+#
+# It is exposed to Assist, so the Google AI agent can call it for requests the voice sentences in
+# automations/voice_spotify_tv.yaml miss, such as a misheard "felix na vídat na televizi". The
+# description below is what the agent reads to decide when to call it.
+#
+# script.spotify_find does the search; script.spotify_play_link_on_tv turns the TV on if needed
+# and opens the Spotify app on the result. That one is started without waiting, so this script
+# returns as soon as the item is found.
+alias: Spotify - play on TV
+icon: mdi:spotify
+mode: parallel
+description: >-
+  Plays music from Spotify on the living-room TV. Searches Spotify for the named song, artist, band,
+  album or playlist and starts it on the TV, turning the TV on if needed. Use this whenever someone
+  asks to play specific music on the TV, also when Spotify is already open there. If the request
+  looks misheard, pass the real title (e.g. "felix na vídat" is "Feliz Navidad"). Returns {found,
+  name, type, artist}; tell the user what was started.
+fields:
+  query:
+    name: Name
+    description: >-
+      Name of the song, artist, album or playlist, e.g. Feliz Navidad. For a song the artist may be
+      added, e.g. Feliz Navidad José Feliciano
+    required: true
+    selector:
+      text: {}
+  type:
+    name: Type
+    description: "What the name is: track (a song), artist, album or playlist. Use auto when unsure."
+    default: auto
+    selector:
+      select:
+        options: [auto, track, artist, album, playlist]
+sequence:
+  - action: script.spotify_find
+    data:
+      query: "{{ query }}"
+      type: "{{ type | default('auto') if type | default('auto') in ['auto', 'track', 'artist', 'album', 'playlist'] else 'auto' }}"
+    response_variable: hit
+  - if:
+      - condition: template
+        value_template: "{{ hit.found }}"
+    then:
+      - action: script.turn_on
+        target:
+          entity_id: script.spotify_play_link_on_tv
+        data:
+          variables:
+            link: "{{ hit.uri }}"
+  - variables:
+      result: "{{ {'found': hit.found, 'name': hit.name, 'type': hit.type, 'artist': hit.artist} }}"
+  - stop: Done
+    response_variable: result

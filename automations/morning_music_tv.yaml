@@ -8,6 +8,10 @@
 # The TV is muted while it starts, so live TV is not heard; it is set to a low volume, Spotify is
 # opened on the playlist, shuffle is switched on and it skips to a random track, then unmutes.
 # To change the music, replace the playlist link. To change loudness, edit volume_level (0-1).
+#
+# Half an hour later the TV is turned off again, unless someone has switched it to another app or
+# input in the meantime (Live TV, Netflix, HDMI ...). To change the time, edit the long delay near
+# the end. The wait does not survive a Home Assistant restart: after one, the TV stays on.
 alias: Morning music on TV
 description: Plays easy morning music on the TV at low volume on the first bedroom motion between 06:00 and 06:30 on working days
 mode: single
@@ -85,3 +89,15 @@ actions:
       entity_id: media_player.living_room_lg_tv_qned913qe
     data:
       is_volume_muted: false
+  # Sleep timer: turn the TV off after half an hour if it is still on Spotify (or idle on the home screen).
+  - delay: "00:30:00"
+  - if:
+      - condition: template
+        value_template: >-
+          {% set tv = 'media_player.living_room_lg_tv_qned913qe' %}
+          {% set source = state_attr(tv, 'source') or '' %}
+          {{ is_state(tv, 'on') and (source == '' or 'Spotify' in source) }}
+    then:
+      - action: media_player.turn_off
+        target:
+          entity_id: media_player.living_room_lg_tv_qned913qe

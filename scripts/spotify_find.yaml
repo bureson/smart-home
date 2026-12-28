@@ -1,5 +1,6 @@
 # Looks up an artist, album, playlist or track on Spotify by name.
-# Installed in HA as script id "spotify_find". Returns {found, name, uri}.
+# Installed in HA as script id "spotify_find". Returns {found, name, uri, type, artist}
+# (artist is filled in for a track).
 #
 # The Spotify integration cannot search, so this calls Spotify's search API directly.
 # It needs this in configuration.yaml, with spotify_client_id and spotify_client_secret in
@@ -22,11 +23,17 @@
 # Spotify's search is fuzzy: Czech declined names work ("Karla Gotta" -> Karel Gott), and it
 # almost always returns something, so a nonsense name plays an unrelated artist rather than
 # reporting "not found". An exact name match among the top 5 wins; otherwise the first result.
+#
+# Type "auto" searches artists and tracks together and picks one: the top artist if its name is
+# exactly what was asked for ("Queen"), else the top track if its name is ("Feliz Navidad"), else
+# the top artist ("Karla Gotta" -> Karel Gott). Only the top result of each kind counts, because
+# Spotify has junk artists named after famous songs.
 alias: Spotify - find
 icon: mdi:spotify
 mode: parallel
 description: >-
-  Looks up an artist, album, playlist or track on Spotify by name and returns {found, name, uri}.
+  Looks up an artist, album, playlist or track on Spotify by name and returns {found, name, uri,
+  type, artist}. Type auto picks between an artist and a song.
   Uses rest_command.spotify_token and rest_command.spotify_search from configuration.yaml.
 fields:
   query:
@@ -37,11 +44,11 @@ fields:
       text: {}
   type:
     name: Type
-    description: artist, album, playlist or track
+    description: artist, album, playlist, track, or auto to pick between an artist and a song
     default: artist
     selector:
       select:
-        options: [artist, album, playlist, track]
+        options: [auto, artist, album, playlist, track]
 sequence:
   - variables:
       type: "{{ type | default('artist') }}"
@@ -56,21 +63,35 @@ sequence:
             found: false
             name: ""
             uri: ""
+            type: ""
+            artist: ""
             error: token
       - stop: Spotify token request failed
         response_variable: result
   - action: rest_command.spotify_search
     data:
-      type: "{{ type }}"
+      type: "{{ 'artist,track' if type == 'auto' else type }}"
       query: "{{ query | trim }}"
       token: "{{ tok.content.access_token }}"
     response_variable: res
   - variables:
       result: >-
-        {% set items = (res.content[type ~ 's']['items'] if res.status == 200 else []) | select | list %}
+        {% set q = query | lower | trim %}
+        {% set c = res.content if res.status == 200 else {} %}
         {% set ns = namespace(hit=none) %}
-        {% for i in items if ns.hit is none and (i.name | lower) == (query | lower | trim) %}{% set ns.hit = i %}{% endfor %}
-        {% set hit = ns.hit if ns.hit is not none else (items | first | default(none)) %}
-        {{ {'found': hit is not none, 'name': hit.name if hit is not none else '', 'uri': hit.uri if hit is not none else ''} }}
+        {% if type == 'auto' %}
+        {% set a = ((c.get('artists') or {}).get('items') or []) | select | list | first | default(none) %}
+        {% set t = ((c.get('tracks') or {}).get('items') or []) | select | list | first | default(none) %}
+        {% if a is not none and (a.name | lower) == q %}{% set ns.hit = a %}
+        {% elif t is not none and (t.name | lower) == q %}{% set ns.hit = t %}
+        {% else %}{% set ns.hit = a if a is not none else t %}{% endif %}
+        {% else %}
+        {% set items = ((c.get(type ~ 's') or {}).get('items') or []) | select | list %}
+        {% for i in items if ns.hit is none and (i.name | lower) == q %}{% set ns.hit = i %}{% endfor %}
+        {% if ns.hit is none %}{% set ns.hit = items | first | default(none) %}{% endif %}
+        {% endif %}
+        {% set hit = ns.hit %}
+        {% if hit is none %}{{ {'found': false, 'name': '', 'uri': '', 'type': '', 'artist': ''} }}
+        {% else %}{{ {'found': true, 'name': hit.name, 'uri': hit.uri, 'type': hit.type, 'artist': (hit.artists | map(attribute='name') | first | default('')) if hit.artists is defined else ''} }}{% endif %}
   - stop: Done
     response_variable: result

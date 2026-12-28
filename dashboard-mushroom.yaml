@@ -206,6 +206,14 @@ views:
             title: Weather
             grid_options:
               columns: full
+          # Rain radar on the left half (full width on phones): Windy's embeddable map, loaded by the
+          # browser straight from windy.com. Set lat/lon to roughly where you live; one decimal is plenty.
+          - type: iframe
+            url: https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=8&overlay=radar&product=radar&level=surface&lat=50.8&lon=15.1
+            grid_options:
+              columns: 12
+              rows: 4
+          # Right half on wide screens: now, today, then the next four days two per row.
           - type: custom:mushroom-template-card
             entity: weather.home
             icon: "{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(states('weather.home'), 'mdi:weather-cloudy') }}"
@@ -217,8 +225,97 @@ views:
             tap_action:
               action: more-info
             grid_options:
-              columns: full
+              columns: 12
+          - type: custom:mushroom-template-card
+            entity: sensor.weather_forecast_daily
+            icon: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(f[0].condition, 'mdi:weather-cloudy') if f | count > 0 else 'mdi:help-circle-outline' }}
+            color: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ 'amber' if f | count > 0 and f[0].condition == 'sunny' else 'white' }}
+            primary: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 0 %}{{ 'Today' }}{% endif %}
+            secondary: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 0 %}{{ f[0].temperature | round(0) | int }}° / {{ f[0].templow | round(0) | int }}°{% endif %}
+            tap_action:
+              action: more-info
+            visibility:
+              - condition: screen
+                media_query: "(min-width: 601px)"
+            grid_options:
+              columns: 12
+          - type: custom:mushroom-template-card
+            entity: sensor.weather_forecast_daily
+            icon: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(f[1].condition, 'mdi:weather-cloudy') if f | count > 1 else 'mdi:help-circle-outline' }}
+            color: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ 'amber' if f | count > 1 and f[1].condition == 'sunny' else 'white' }}
+            primary: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 1 %}{{ (as_datetime(f[1].datetime) | as_local).strftime('%a') }}{% endif %}
+            secondary: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 1 %}{{ f[1].temperature | round(0) | int }}° / {{ f[1].templow | round(0) | int }}°{% endif %}
+            tap_action:
+              action: more-info
+            visibility:
+              - condition: screen
+                media_query: "(min-width: 601px)"
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.weather_forecast_daily
+            icon: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(f[2].condition, 'mdi:weather-cloudy') if f | count > 2 else 'mdi:help-circle-outline' }}
+            color: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ 'amber' if f | count > 2 and f[2].condition == 'sunny' else 'white' }}
+            primary: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 2 %}{{ (as_datetime(f[2].datetime) | as_local).strftime('%a') }}{% endif %}
+            secondary: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 2 %}{{ f[2].temperature | round(0) | int }}° / {{ f[2].templow | round(0) | int }}°{% endif %}
+            tap_action:
+              action: more-info
+            visibility:
+              - condition: screen
+                media_query: "(min-width: 601px)"
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.weather_forecast_daily
+            icon: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(f[3].condition, 'mdi:weather-cloudy') if f | count > 3 else 'mdi:help-circle-outline' }}
+            color: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ 'amber' if f | count > 3 and f[3].condition == 'sunny' else 'white' }}
+            primary: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 3 %}{{ (as_datetime(f[3].datetime) | as_local).strftime('%a') }}{% endif %}
+            secondary: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 3 %}{{ f[3].temperature | round(0) | int }}° / {{ f[3].templow | round(0) | int }}°{% endif %}
+            tap_action:
+              action: more-info
+            visibility:
+              - condition: screen
+                media_query: "(min-width: 601px)"
+            grid_options:
+              columns: 6
+          - type: custom:mushroom-template-card
+            entity: sensor.weather_forecast_daily
+            icon: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ {'clear-night':'mdi:weather-night','cloudy':'mdi:weather-cloudy','exceptional':'mdi:alert-circle-outline','fog':'mdi:weather-fog','hail':'mdi:weather-hail','lightning':'mdi:weather-lightning','lightning-rainy':'mdi:weather-lightning-rainy','partlycloudy':'mdi:weather-partly-cloudy','pouring':'mdi:weather-pouring','rainy':'mdi:weather-rainy','snowy':'mdi:weather-snowy','snowy-rainy':'mdi:weather-snowy-rainy','sunny':'mdi:weather-sunny','windy':'mdi:weather-windy','windy-variant':'mdi:weather-windy-variant'}.get(f[4].condition, 'mdi:weather-cloudy') if f | count > 4 else 'mdi:help-circle-outline' }}
+            color: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{{ 'amber' if f | count > 4 and f[4].condition == 'sunny' else 'white' }}
+            primary: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 4 %}{{ (as_datetime(f[4].datetime) | as_local).strftime('%a') }}{% endif %}
+            secondary: >-
+              {% set f = state_attr('sensor.weather_forecast_daily', 'forecast') or [] %}{% if f | count > 4 %}{{ f[4].temperature | round(0) | int }}° / {{ f[4].templow | round(0) | int }}°{% endif %}
+            tap_action:
+              action: more-info
+            visibility:
+              - condition: screen
+                media_query: "(min-width: 601px)"
+            grid_options:
+              columns: 6
+          # Phones: the same five days in one row.
           - type: horizontal-stack
+            visibility:
+              - condition: screen
+                media_query: "(max-width: 600px)"
             grid_options:
               columns: full
             cards:
@@ -341,7 +438,7 @@ views:
           # SONOFF CAM-S3W via the ONVIF integration. The card shows the live stream of the low-resolution
           # profile (640x360); tapping opens the live stream of the main profile. Home Assistant relays the
           # video without re-encoding it (WebRTC on the home network, HLS when away).
-          # Wide screens: live camera and timelapse side by side, tiles in one row below. Phones: stacked.
+          # Wide screens: live camera on the left, tiles and the Timelapse button on the right. Phones: stacked.
           - type: picture-entity
             entity: camera.cam_s3w_profile_1
             camera_view: live
@@ -357,17 +454,6 @@ views:
             grid_options:
               columns: 12
               rows: 4
-          # Timelapse: a slideshow of the last 6 hours (one frame every 5 minutes), served from
-          # /config/www/<timelapse folder>/index.html (source: www/timelapse/index.html in this repo). The live
-          # folder name has a random suffix because files under /local are reachable without login.
-          - type: iframe
-            url: /local/timelapse-XXXXXXXXXX/index.html
-            visibility:
-              - condition: screen
-                media_query: "(min-width: 601px)"
-            grid_options:
-              columns: 12
-              rows: 4
           - type: picture-entity
             entity: camera.cam_s3w_profile_1
             camera_view: live
@@ -381,17 +467,10 @@ views:
                 media_query: "(max-width: 600px)"
             grid_options:
               columns: full
-          - type: iframe
-            url: /local/timelapse-XXXXXXXXXX/index.html
-            aspect_ratio: "16:9"
-            visibility:
-              - condition: screen
-                media_query: "(max-width: 600px)"
-            grid_options:
-              columns: full
-          # Four tiles. The live dashboards hold this grid twice: four across in one full-width row on wide
-          # screens (columns: 4, rows: 1) and two per row on phones (columns: 2, rows: 2), each with the
-          # matching screen visibility condition. Shown here once, in the phone form.
+          # Four tiles and a Timelapse button. The live dashboards hold these twice, each with the matching
+          # screen visibility condition. Wide screens: separate cards to the right of the camera, filling its
+          # four rows (temperature and humidity 12 columns each, sunrise and sunset 6 each, the button 12).
+          # Phones: the grid below, two tiles per row, then the button. Shown here once, in the phone form.
           - type: grid
             columns: 2
             square: false
@@ -441,6 +520,20 @@ views:
                 color: amber
                 tap_action:
                   action: more-info
+          # Opens the timelapse subview (second view, below).
+          - type: custom:mushroom-template-card
+            primary: Timelapse
+            secondary: Last 6 hours
+            icon: mdi:timelapse
+            color: amber
+            tap_action:
+              action: navigate
+              navigation_path: /lovelace/timelapse
+            visibility:
+              - condition: screen
+                media_query: "(max-width: 600px)"
+            grid_options:
+              columns: full
 
       # Raspberry Pi health (System Monitor integration)
       - type: grid
@@ -547,3 +640,36 @@ views:
                   --shape-color: transparent !important;
                   --icon-color: #000000 !important;
                 }
+
+  # Timelapse subview, opened by the Timelapse button in the Balcony section. A slideshow of the last
+  # 6 hours (one frame every minute), served from /config/www/<timelapse folder>/index.html
+  # (source: www/timelapse/index.html in this repo). The live folder name has a random suffix because
+  # files under /local are reachable without login. A panel view holding one card,
+  # sized by card-mod below.
+  - title: Timelapse
+    path: timelapse
+    icon: mdi:timelapse
+    subview: true
+    back_path: /lovelace/home
+    type: panel
+    cards:
+      - type: iframe
+        url: /local/timelapse-XXXXXXXXXX/index.html
+        # card-mod: a panel view would stretch the card over the whole screen, so hold it to a centred
+        # 16:9 box that fits the window height and is at most 1280 px wide.
+        card_mod:
+          style: |
+            :host {
+              display: block;
+              width: 100%;
+              height: auto !important;
+              max-width: min(1280px, calc((100vh - 110px) * 16 / 9));
+              margin: 16px auto;
+            }
+            ha-card {
+              height: auto !important;
+            }
+            #root {
+              height: 0 !important;
+              padding-top: 56.25% !important;
+            }

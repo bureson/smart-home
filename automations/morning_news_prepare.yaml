@@ -1,0 +1,64 @@
+# Prepares the news part of the spoken briefing ("Dobré ráno").
+# Installed in HA as automation id "morning_news_prepare".
+#
+# It has no trigger, so it uses no AI credits by itself. The briefing voice command
+# (voice_morning_briefing_cs.yaml) runs it when the stored news is older than 3 hours.
+# It fetches the České noviny magazine RSS feed, hands the newest 25 headlines to Google AI and asks
+# for the three most interesting ones as one short spoken Czech sentence each. The text is stored
+# in sensor.morning_news (see templates.yaml) and reused until it is 3 hours old.
+#
+# Needs in configuration.yaml:
+#   rest_command:
+#     news_ceskenoviny_magazin:
+#       url: https://www.ceskenoviny.cz/sluzby/rss/magazin.php
+#       method: get
+#       timeout: 20
+#       headers:
+#         User-Agent: "Mozilla/5.0 (Home Assistant RSS reader)"
+#
+# To change the source, change the url above. To change what gets picked, edit the instructions.
+alias: Morning news - prepare
+description: >-
+  Fetches the České noviny magazine feed and has Google AI pick and summarise three items for the spoken briefing. Has no schedule: the briefing voice command runs it when the stored news is older than 3 hours. The result is kept in sensor.morning_news.
+mode: single
+
+triggers: []
+
+actions:
+  - action: rest_command.news_ceskenoviny_magazin
+    response_variable: feed
+  # One line per item: date | title | first 300 characters of the teaser.
+  - variables:
+      headlines: |-
+        {%- set ns = namespace(out=[]) -%}
+        {%- for it in (feed.content | default('', true)).split('<item>')[1:26] -%}
+        {%- set t = it | regex_findall('(?s)<title>(.*?)</title>') | first | default('') -%}
+        {%- set d = it | regex_findall('(?s)<description>(.*?)</description>') | first | default('') -%}
+        {%- set p = it | regex_findall('<pubDate>(.*?)</pubDate>') | first | default('') -%}
+        {%- set clean = (d | replace('<![CDATA[', '') | replace(']]>', '') | striptags | trim)[:300] -%}
+        {%- set ns.out = ns.out + [p ~ ' | ' ~ (t | replace('<![CDATA[', '') | replace(']]>', '') | trim) ~ ' | ' ~ clean] -%}
+        {%- endfor -%}
+        {{ ns.out | join('\n') }}
+  - condition: template
+    value_template: "{{ feed.status == 200 and headlines | length > 50 }}"
+  - action: ai_task.generate_data
+    data:
+      entity_id: ai_task.google_ai_task
+      task_name: morning news
+      instructions: |-
+        Jsi hlasový asistent v domácnosti a připravuješ krátký přehled zpráv, který se přečte nahlas.
+        Teď je {{ now().strftime('%A %d.%m.%Y %H:%M') }}.
+        Níže je seznam zpráv z magazínu Českých novin, každá na jednom řádku ve tvaru: datum | titulek | úvod.
+        Vyber tři nejzajímavější zprávy, přednostně z posledních 24 hodin, a každou shrň vlastními slovy jednou krátkou českou větou.
+        Piš jen ty tři věty za sebou jako souvislý text: žádný úvod, žádné číslování, odrážky, markdown, emoji, uvozovky ani odkazy.
+        Čísla a zkratky piš tak, aby šly přirozeně přečíst nahlas.
+
+        {{ headlines }}
+    response_variable: ai
+  # Keep the previous text if the AI returned nothing usable.
+  - condition: template
+    value_template: "{{ ai is defined and ai.data is string and ai.data | trim | length > 20 }}"
+  - event: morning_news_ready
+    event_data:
+      text: "{{ ai.data | trim }}"
+      source: České noviny - magazín

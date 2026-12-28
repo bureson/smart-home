@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <!--
-  Balcony timelapse: a slideshow of the last 6 hours, one frame every 5 minutes.
+  Balcony timelapse: a slideshow of the last 6 hours, one frame every minute.
 
   Lives in Home Assistant under /config/www/<timelapse folder>/index.html and is shown on the
-  dashboards in a webpage (iframe) card. The automation "Camera - balcony snapshot every 5 minutes"
-  saves frame_00.jpg ... frame_71.jpg into the same folder as a ring: the frame number is
-  (UTC time / 5 minutes) mod 72, so each file is overwritten after 6 hours.
+  dashboards' Timelapse page in a 16:9 webpage card. The whole frame is always shown, with black bars
+  if the card ever has a different shape. The automation "Camera - balcony snapshot every minute"
+  saves frame_000.jpg ... frame_359.jpg into the same folder as a ring: the frame number is
+  (UTC time / 1 minute) mod 360, so each file is overwritten after 6 hours.
 
   The page works out which file belongs to which time from the clock alone, checks each file's
-  Last-Modified time so stale or missing frames are skipped, and re-checks every minute.
+  Last-Modified time so stale or missing frames are skipped, and re-checks every 30 seconds.
   Tap the picture to pause or resume; drag the slider to scrub.
 -->
 <html lang="en">
@@ -21,7 +22,7 @@
   body { font: 500 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
          -webkit-user-select: none; user-select: none; }
   #stage { position: absolute; inset: 0; cursor: pointer; }
-  #frame { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #frame { width: 100%; height: 100%; object-fit: contain; display: block; }
   #frame[hidden] { display: none; }
   .pill { position: absolute; padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, .55);
           font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -47,17 +48,17 @@
 
 <script>
 (() => {
-  const SLOT_MS = 5 * 60 * 1000;   // one frame every 5 minutes
-  const SLOTS = 72;                // 72 frames = 6 hours
-  const SETTLE_MS = 45 * 1000;     // give the camera time to save the newest frame
-  const TOLERANCE_MS = 4 * 60 * 1000;
-  const FRAME_MS = 170;            // playback speed: about 6 frames a second
+  const SLOT_MS = 60 * 1000;       // one frame every minute
+  const SLOTS = 360;               // 360 frames = 6 hours
+  const SETTLE_MS = 15 * 1000;     // give the camera time to save the newest frame
+  const TOLERANCE_MS = 45 * 1000;
+  const FRAME_MS = 50;             // playback speed: 20 frames a second
   const HOLD_LAST_MS = 2500;       // pause on the newest frame before looping
 
   const czech = (navigator.language || "").toLowerCase().startsWith("cs");
   const TEXT = czech
-    ? { empty: "Zatím nejsou žádné snímky. Nový přibude každých 5 minut.", paused: "Pozastaveno" }
-    : { empty: "No frames yet. A new one is added every 5 minutes.", paused: "Paused" };
+    ? { empty: "Zatím nejsou žádné snímky. Nový přibude každou minutu.", paused: "Pozastaveno" }
+    : { empty: "No frames yet. A new one is added every minute.", paused: "Paused" };
 
   const img = document.getElementById("frame");
   const timeEl = document.getElementById("time");
@@ -77,7 +78,7 @@
 
   async function loadSlot(k) {
     const expected = k * SLOT_MS;
-    const name = "frame_" + pad(((k % SLOTS) + SLOTS) % SLOTS) + ".jpg?v=" + k;
+    const name = "frame_" + String(((k % SLOTS) + SLOTS) % SLOTS).padStart(3, "0") + ".jpg?v=" + k;
     try {
       const r = await fetch(name, { cache: "no-cache" });
       if (!r.ok) return null;
@@ -152,7 +153,7 @@
   });
 
   refresh().then(() => setPlaying(true));
-  setInterval(() => { if (!document.hidden) refresh(); }, 60 * 1000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 30 * 1000);
 })();
 </script>
 </body>

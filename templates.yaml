@@ -96,3 +96,19 @@
       attributes:
         duration_min: "{{ trigger.from_state.attributes.get('sweep.cleaning_time') }}"
         area_m2: "{{ trigger.from_state.attributes.get('sweep.cleaning_area') }}"
+
+# News highlights for the morning briefing. The automation "Morning news - prepare" asks Google AI
+# to pick and summarise a few headlines and fires the event morning_news_ready with the text; this
+# sensor keeps it (state = when it was prepared, attribute "text" = what to say).
+- triggers:
+    - trigger: event
+      event_type: morning_news_ready
+  sensor:
+    - name: Morning news
+      unique_id: morning_news
+      icon: mdi:newspaper-variant-outline
+      device_class: timestamp
+      state: "{{ now().isoformat() }}"
+      attributes:
+        text: "{{ trigger.event.data.text }}"
+        source: "{{ trigger.event.data.source }}"
