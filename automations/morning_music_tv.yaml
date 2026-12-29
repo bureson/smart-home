@@ -96,7 +96,7 @@ actions:
         value_template: >-
           {% set tv = 'media_player.living_room_lg_tv_qned913qe' %}
           {% set source = state_attr(tv, 'source') or '' %}
-          {{ is_state(tv, 'on') and (source == '' or 'Spotify' in source) }}
+          {{ states(tv) not in ['off', 'unavailable', 'unknown'] and (source == '' or 'Spotify' in source) }}
     then:
       - action: media_player.turn_off
         target:

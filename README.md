@@ -211,6 +211,18 @@ The Weather section shows a rain radar map: on the left half on wide screens, fu
 
 Two Assist pipelines: English with the built-in agent, and Czech with Google AI as the fallback. Aliases exist in both languages for the balcony, its temperature and humidity, the weather, the TV and the Spotify script. The Czech commands below come from automations in [`automations/`](automations).
 
+Speech, per pipeline:
+
+| Pipeline | Speech-to-text | Text-to-speech |
+|---|---|---|
+| English | Google AI | Google AI, voice `leda` |
+| Česky | ElevenLabs, Scribe v2 Realtime | ElevenLabs, Flash v2.5, voice Jessica |
+
+- The Czech pipeline uses the [ElevenLabs integration](https://www.home-assistant.io/integrations/elevenlabs/) because it streams: the reply starts playing after the first sentence is ready, where Google AI TTS generates the whole clip first (2 seconds or more of silence before a long briefing). Its speech-to-text also answers in about 0.4 s after the end of speech, against almost 2 s.
+- The API key needs Text to Speech and Speech to Text access and read access to Voices and Models. The model and default voice are set in the integration's options, the pipeline's voice under **Settings → Voice assistants → Česky**.
+- Flash v2.5 costs half a credit per character, so the full briefing is about 310 credits and a short reply 10 to 30. The Free plan has 10,000 credits a month and no overage: when they run out, Czech voice commands stop working until the reset, because both speech stages go through ElevenLabs. Typed commands still work.
+- On the Free plan only the default voices work through the API. Voices added from the Voice Library are rejected with `paid_plan_required`.
+
 | Say | Get |
 |---|---|
 | "What's the weather outside?" | Current conditions |
