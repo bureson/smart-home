@@ -17,7 +17,7 @@ views:
             primary: >-
               [[greeting_primary]]
             secondary: >-
-              {% set n = ['light.living_room_hue_flux_strip_light_living_room', 'light.office_hue_iris', 'light.bedroom_hue_flux_strip_light_1'] | select('is_state', 'on') | list | count %}
+              {% set n = ['light.living_room_hue_flux_strip_light_living_room', 'light.living_room_lamp', 'light.office_hue_iris', 'light.bedroom_hue_flux_strip_light_1'] | select('is_state', 'on') | list | count %}
               [[greeting_secondary]]
             icon: mdi:home-outline
             icon_color: amber
@@ -46,6 +46,7 @@ views:
                   target:
                     entity_id:
                       - light.living_room_hue_flux_strip_light_living_room
+                      - light.living_room_lamp
                       - light.office_hue_iris
                       - light.bedroom_hue_flux_strip_light_1
               - type: template
@@ -58,6 +59,7 @@ views:
                   target:
                     entity_id:
                       - light.living_room_hue_flux_strip_light_living_room
+                      - light.living_room_lamp
                       - light.office_hue_iris
                       - light.bedroom_hue_flux_strip_light_1
               - type: template
@@ -83,18 +85,50 @@ views:
             title: "[[title_living_room]]"
             grid_options:
               columns: full
-          - type: custom:mushroom-light-card
-            entity: light.living_room_hue_flux_strip_light_living_room
-            name: "[[light_strip]]"
-            icon: mdi:led-strip-variant
-            layout: horizontal
-            use_light_color: true
-            show_brightness_control: true
-            show_color_control: true
-            show_color_temp_control: true
-            collapsible_controls: false
+          # Both lights as one row (light group light.living_room_lights); the chevron folds out
+          # the strip and the lamp. Needs custom:expander-card (www/community/lovelace-expander-card).
+          - type: custom:expander-card
+            expanded: false
+            clear: true
+            padding: "0"
+            gap: "0"
+            expanded-gap: 8px
+            child-padding: 0 0 0 16px
+            title-card-button-overlay: true
+            title-card-clickable: false
+            overlay-margin: 4px
+            arrow-color: var(--primary-color)
             grid_options:
               columns: full
+            title-card:
+              type: custom:mushroom-template-card
+              entity: light.living_room_lights
+              primary: "[[lights]]"
+              secondary: >-
+                {% set n = ['light.living_room_hue_flux_strip_light_living_room', 'light.living_room_lamp'] | select('is_state', 'on') | list | count %}
+                [[lights_secondary]]
+              icon: mdi:lightbulb-group
+              icon_color: "{{ 'amber' if is_state('light.living_room_lights', 'on') else 'disabled' }}"
+              layout: horizontal
+              multiline_secondary: false
+              tap_action:
+                action: toggle
+            cards:
+              - type: custom:mushroom-light-card
+                entity: light.living_room_hue_flux_strip_light_living_room
+                name: "[[light_strip]]"
+                icon: mdi:led-strip-variant
+                layout: horizontal
+                use_light_color: true
+                show_brightness_control: true
+                show_color_control: true
+                show_color_temp_control: true
+                collapsible_controls: false
+              - type: custom:mushroom-light-card
+                entity: light.living_room_lamp
+                name: "[[lamp]]"
+                icon: mdi:floor-lamp
+                layout: horizontal
           - type: custom:mushroom-climate-card
             entity: climate.living_room_living_room_valve_thermostat
             name: "[[thermostat]]"

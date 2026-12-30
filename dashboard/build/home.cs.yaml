@@ -18,7 +18,7 @@ views:
               {% set osloveni = {'Ondřej': 'Ondřeji'} %}
               {% if h < 5 %}Dobrou noc{% elif h < 10 %}Dobré ráno{% elif h < 12 %}Dobré dopoledne{% elif h < 18 %}Dobré odpoledne{% else %}Dobrý večer{% endif %}, {{ osloveni.get(user, user) }}
             secondary: >-
-              {% set n = ['light.living_room_hue_flux_strip_light_living_room', 'light.office_hue_iris', 'light.bedroom_hue_flux_strip_light_1'] | select('is_state', 'on') | list | count %}
+              {% set n = ['light.living_room_hue_flux_strip_light_living_room', 'light.living_room_lamp', 'light.office_hue_iris', 'light.bedroom_hue_flux_strip_light_1'] | select('is_state', 'on') | list | count %}
               {% set dny = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'] %}
               {% set mesice = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'] %}
               {{ dny[now().weekday()] | capitalize }} {{ now().day }}. {{ mesice[now().month - 1] }} · {% if n == 0 %}Všechna světla jsou zhasnutá{% elif n == 1 %}Svítí 1 světlo{% elif n < 5 %}Svítí {{ n }} světla{% else %}Svítí {{ n }} světel{% endif %}
@@ -49,6 +49,7 @@ views:
                   target:
                     entity_id:
                       - light.living_room_hue_flux_strip_light_living_room
+                      - light.living_room_lamp
                       - light.office_hue_iris
                       - light.bedroom_hue_flux_strip_light_1
               - type: template
@@ -61,6 +62,7 @@ views:
                   target:
                     entity_id:
                       - light.living_room_hue_flux_strip_light_living_room
+                      - light.living_room_lamp
                       - light.office_hue_iris
                       - light.bedroom_hue_flux_strip_light_1
               - type: template
@@ -86,18 +88,50 @@ views:
             title: "Obývák"
             grid_options:
               columns: full
-          - type: custom:mushroom-light-card
-            entity: light.living_room_hue_flux_strip_light_living_room
-            name: "LED pásek"
-            icon: mdi:led-strip-variant
-            layout: horizontal
-            use_light_color: true
-            show_brightness_control: true
-            show_color_control: true
-            show_color_temp_control: true
-            collapsible_controls: false
+          # Both lights as one row (light group light.living_room_lights); the chevron folds out
+          # the strip and the lamp. Needs custom:expander-card (www/community/lovelace-expander-card).
+          - type: custom:expander-card
+            expanded: false
+            clear: true
+            padding: "0"
+            gap: "0"
+            expanded-gap: 8px
+            child-padding: 0 0 0 16px
+            title-card-button-overlay: true
+            title-card-clickable: false
+            overlay-margin: 4px
+            arrow-color: var(--primary-color)
             grid_options:
               columns: full
+            title-card:
+              type: custom:mushroom-template-card
+              entity: light.living_room_lights
+              primary: "Světla"
+              secondary: >-
+                {% set n = ['light.living_room_hue_flux_strip_light_living_room', 'light.living_room_lamp'] | select('is_state', 'on') | list | count %}
+                {% if n == 0 %}Zhasnuto{% elif n == 1 %}Svítí 1 ze 2{% else %}Svítí obě{% endif %}
+              icon: mdi:lightbulb-group
+              icon_color: "{{ 'amber' if is_state('light.living_room_lights', 'on') else 'disabled' }}"
+              layout: horizontal
+              multiline_secondary: false
+              tap_action:
+                action: toggle
+            cards:
+              - type: custom:mushroom-light-card
+                entity: light.living_room_hue_flux_strip_light_living_room
+                name: "LED pásek"
+                icon: mdi:led-strip-variant
+                layout: horizontal
+                use_light_color: true
+                show_brightness_control: true
+                show_color_control: true
+                show_color_temp_control: true
+                collapsible_controls: false
+              - type: custom:mushroom-light-card
+                entity: light.living_room_lamp
+                name: "Lampička"
+                icon: mdi:floor-lamp
+                layout: horizontal
           - type: custom:mushroom-climate-card
             entity: climate.living_room_living_room_valve_thermostat
             name: "Termostat"

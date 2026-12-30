@@ -31,6 +31,11 @@ title_pi: Raspberry Pi
 
 # Card names
 light_strip: Light strip
+lamp: Lamp
+lights: Lights
+# Second line of the living room lights row (jinja). n = how many of the two are on.
+lights_secondary: |
+  {% if n == 0 %}Off{% else %}{{ n }} of 2 on{% endif %}
 thermostat: Thermostat
 temperature: Temperature
 

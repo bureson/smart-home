@@ -34,6 +34,11 @@ title_pi: Raspberry Pi
 
 # Názvy karet
 light_strip: LED pásek
+lamp: Lampička
+lights: Světla
+# Druhý řádek karty světel v obýváku (jinja). n = kolik ze dvou svítí.
+lights_secondary: |
+  {% if n == 0 %}Zhasnuto{% elif n == 1 %}Svítí 1 ze 2{% else %}Svítí obě{% endif %}
 thermostat: Termostat
 temperature: Teplota
 

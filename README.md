@@ -22,6 +22,7 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 |---|---|
 | [`dashboard-mushroom.yaml`](dashboard-mushroom.yaml) | The main dashboard, built with Mushroom cards in a sections layout |
 | [`dashboard.yaml`](dashboard.yaml) | A minimal fallback that uses only built-in cards |
+| [`dashboard/`](dashboard) | Source of the two live dashboards: one layout ([`master.yaml`](dashboard/master.yaml)) plus the texts for each language in [`i18n/`](dashboard/i18n). `node dashboard/build.mjs` writes the English and Czech versions into `build/` |
 | [`themes/night-sky.yaml`](themes/night-sky.yaml) | Dark theme with a gold accent |
 | [`themes/glass.yaml`](themes/glass.yaml) | Frosted-glass theme with light and dark modes |
 | [`automations/`](automations) | Copies of the automations: thermostat sync, voice commands, morning music |
@@ -45,7 +46,7 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 │  ☁ 7 °C    [ All on ]  [ All off ]  [ Evening ]                      │
 ├────────────────┬────────────────┬────────────────┬───────────────────┤
 │  Living room   │  Office        │  Bedroom       │  Hall             │
-│  light strip   │  lamp          │  light strip   │  thermostat       │
+│  lights ▾      │  lamp          │  light strip   │  thermostat       │
 │  thermostat    │  thermostat    │  temperature   │                   │
 │  TV            │                │                │                   │
 ├────────────────┴────────────────┼────────────────┴───────────────────┤
@@ -63,7 +64,7 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 | Section | Contents |
 |---|---|
 | **Header** | Greeting, date, lights-on count, weather chip, and buttons for all lights on, all off and an evening scene |
-| 🛋️ **Living room** | Light strip, thermostat, TV |
+| 🛋️ **Living room** | Lights row that folds out into the light strip and the lamp, thermostat, TV |
 | 💻 **Office** | Lamp, thermostat |
 | 🛏️ **Bedroom** | Light strip, temperature |
 | 🚪 **Hall** | Thermostat |
@@ -107,6 +108,9 @@ Through HACS:
 
 - [Mushroom](https://github.com/piitaya/lovelace-mushroom)
 - [card-mod](https://github.com/thomasloven/lovelace-card-mod), used for the floating voice button and to size the timelapse page on the live dashboard
+- [expander-card](https://github.com/MelleD/lovelace-expander-card), used for the fold-out Lights row in the Living room section
+
+The live system has no HACS. The three cards were copied by hand into `/config/www/community/<card>/` and added as dashboard resources, so they do not update themselves. expander-card is at version 7.5.0.
 
 </details>
 
@@ -172,6 +176,26 @@ The Weather section shows a rain radar map: on the left half on wide screens, fu
 - The map is [Windy](https://www.windy.com)'s embeddable one, loaded by the browser straight from windy.com, so it needs internet access and nothing is installed in Home Assistant.
 - It is centred by the `lat` and `lon` in the card's URL. They are rounded to one decimal, which is enough for a radar map and keeps the exact address out of the URL.
 
+### 💡 Living room lights
+
+*A Hue light strip under the TV and a lamp on a smart plug.*
+
+- The lamp is plugged into a SONOFF S60ZBTPF Zigbee plug. The plug's switch is wrapped as a light (`light.living_room_lamp`, through **Change device type of a switch**), because room commands such as "Turn on living room lights" only reach lights. The lamp's own switch has to stay on.
+- The light group `light.living_room_lights` holds the lamp and the strip. It is not exposed to voice; it exists for the dashboard.
+- On the dashboard the **Lights** row toggles both and shows how many are on. The chevron on its right folds out the strip card, with brightness and colour, and a tile for the lamp. The fold-out is an [expander-card](https://github.com/MelleD/lovelace-expander-card) around Mushroom cards, and each device remembers on its own whether it is open.
+- The lamp counts in the header's lights-on number and follows **All on** and **All off**. It is left out of **Evening**, because it cannot dim.
+- Switched off right after being switched on, the strip follows about a second after the lamp. The Hue bridge spaces out quick commands to the same light; with a few seconds between taps both react together.
+
+### 📶 Zigbee
+
+*ZHA with a SONOFF ZBDongle-E on the Pi, channel 25.*
+
+- The thermostat valves and the temperature sensors run on batteries and connect to the dongle directly.
+- Two SONOFF S60ZBTPF plugs, **Bedroom plug** and **Living Room plug**, are mains powered and relay for other devices, whether their socket is on or off. Their network status lights are switched off.
+- The outside thermometer hangs outside the north bathroom window, out of the sun, and connects through the Bedroom plug. It is still named **Balcony temperature sensor**, so the dashboard and the voice commands kept working when it moved from the balcony on 2026-12-30.
+- A battery device keeps its parent until it loses it. To move one onto a plug, open pairing through that plug only (**Add devices via this device** on the plug's page) and press the device's pairing button at its final spot. It keeps its name and entities.
+- The signal that Home Assistant shows for a relayed device is the plug's link to the dongle. The device's own link is in the plug's neighbour table, under **Settings → Devices & services → Zigbee Home Automation → Visualize**. For the thermometer that link reads about LQI 92, the same as its direct link to the dongle from that spot, so whether the relay helps is not settled yet.
+
 ### 📺 TV
 
 *LG webOS integration.*
@@ -209,7 +233,7 @@ The Weather section shows a rain radar map: on the left half on wide screens, fu
 
 ### 🎙️ Voice
 
-Two Assist pipelines: English with the built-in agent, and Czech with Google AI as the fallback. Aliases exist in both languages for the balcony, its temperature and humidity, the weather, the TV and the Spotify script. The Czech commands below come from automations in [`automations/`](automations).
+Two Assist pipelines: English with the built-in agent, and Czech with Google AI as the fallback. Aliases exist in both languages for the balcony, its temperature and humidity, the weather, the TV, the lights and the Spotify script. The Czech commands below come from automations in [`automations/`](automations).
 
 Speech, per pipeline:
 
@@ -226,8 +250,11 @@ Speech, per pipeline:
 | Say | Get |
 |---|---|
 | "What's the weather outside?" | Current conditions |
-| "What is the temperature outside?" | The balcony thermometer reading |
-| "Kolik je venku stupňů?" / "Je venku zima?" | The balcony reading in spoken Czech, for example "Venku je 0,9 stupně" |
+| "What is the temperature outside?" | The outside thermometer reading |
+| "Kolik je venku stupňů?" / "Je venku zima?" | The outside reading in spoken Czech, for example "Venku je 0,9 stupně" |
+| "Turn on living room lights" / "Rozsviť světla v obýváku" | The lamp and the light strip together; "turn off" / "zhasni" switches them off |
+| "Turn on the lamp" / "Rozsviť lampičku" | Only the living room lamp. Plain "Rozsviť lampu" is the Iris lamp in the office |
+| "Turn on the TV light" / "Rozsviť světlo pod televizí" | Only the living room light strip. "TV backlight", "light under the TV", "podsvícení televize" and "pásek v obýváku" work too |
 | "Turn on the TV" / "Zapni televizi" | The TV wakes up |
 | "Turn on Spotify on TV" | The TV opens Spotify |
 | "Pusť Kabát na televizi" / "Play Queen on the TV" | The TV turns on and plays that artist from Spotify |
