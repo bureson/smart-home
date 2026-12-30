@@ -452,6 +452,44 @@ views:
               action: more-info
             grid_options:
               columns: 6
+          # Time since the Pi last booted. sensor.system_monitor_uptime (System Monitor) is disabled by
+          # default and has to be enabled once.
+          - type: custom:mushroom-template-card
+            entity: sensor.system_monitor_uptime
+            primary: "Uptime"
+            secondary: >-
+              {% set t = as_datetime(states('sensor.system_monitor_uptime')) %}
+              {% if t is none %}Unavailable{% else %}{% set m = ((now() - t).total_seconds() / 60) | int %}{% set d = m // 1440 %}{% set h = (m % 1440) // 60 %}{{ (d ~ ' d ' ~ h ~ ' h') if d > 0 else (h ~ ' h ' ~ (m % 60) ~ ' min') if h > 0 else (m ~ ' min') }}{% endif %}
+            icon: mdi:timer-outline
+            color: >-
+              {{ 'green' if as_datetime(states('sensor.system_monitor_uptime')) is not none else 'grey' }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+          # Last successful automatic backup. Green up to 26 h old (the nightly run moves around by an hour
+          # or so), amber up to 50 h, then red. Red and "failed" when the latest attempt did not succeed.
+          - type: custom:mushroom-template-card
+            entity: sensor.backup_last_successful_automatic_backup
+            primary: "Last backup"
+            secondary: >-
+              {% set t = as_datetime(states('sensor.backup_last_successful_automatic_backup')) %}
+              {% set t = as_local(t) if t is not none else none %}
+              {% set a = as_datetime(states('sensor.backup_last_attempted_automatic_backup')) %}
+              {% set failed = a is not none and (t is none or a > t) and states('sensor.backup_backup_manager_state') == 'idle' %}
+              {% if failed %}Failed{% elif t is none %}None yet{% else %}{% set days = (now().date() - t.date()).days %}{{ 'Today' if days == 0 else 'Yesterday' if days == 1 else ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][t.weekday()] if days < 7 else t.strftime('%-d %b') }} {{ t.strftime('%H:%M') }}{% endif %}
+            icon: mdi:backup-restore
+            color: >-
+              {% set t = as_datetime(states('sensor.backup_last_successful_automatic_backup')) %}
+              {% set t = as_local(t) if t is not none else none %}
+              {% set a = as_datetime(states('sensor.backup_last_attempted_automatic_backup')) %}
+              {% set failed = a is not none and (t is none or a > t) and states('sensor.backup_backup_manager_state') == 'idle' %}
+              {% set age = (now() - t).total_seconds() / 3600 if t is not none else 999 %}
+              {{ 'red' if failed or age > 50 else 'amber' if age > 26 else 'green' }}
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
 
           # Voice assistant FAB: floats in the bottom-right corner (card-mod), opens Assist
           # with the matching language's voice pipeline and starts listening. Its grid slot doubles as bottom

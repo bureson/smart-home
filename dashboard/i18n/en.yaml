@@ -64,6 +64,13 @@ memory: Memory
 disk: Disk
 almost_full: almost full
 getting_full: getting full
+uptime: Uptime
+last_backup: Last backup
+unavailable: Unavailable
+# Second line of the backup card (jinja). Available: t (last successful backup, local time, or none),
+# failed (true when the latest attempt did not succeed).
+backup_secondary: |
+  {% if failed %}Failed{% elif t is none %}None yet{% else %}{% set days = (now().date() - t.date()).days %}{{ 'Today' if days == 0 else 'Yesterday' if days == 1 else ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][t.weekday()] if days < 7 else t.strftime('%-d %b') }} {{ t.strftime('%H:%M') }}{% endif %}
 
 # Vacuum card second line (jinja). Given: v (vacuum entity), s (its state),
 # last (sensor.vacuum_last_clean: timestamp, or unknown before the first finished run).

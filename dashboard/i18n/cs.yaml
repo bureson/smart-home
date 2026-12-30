@@ -67,6 +67,13 @@ memory: Paměť
 disk: Disk
 almost_full: skoro plný
 getting_full: plní se
+uptime: Doba běhu
+last_backup: Poslední záloha
+unavailable: Nedostupné
+# Druhý řádek karty zálohy (jinja). K dispozici: t (poslední úspěšná záloha v místním čase, nebo none),
+# failed (true, když se poslední pokus nepovedl).
+backup_secondary: |
+  {% if failed %}Selhala{% elif t is none %}Zatím žádná{% else %}{% set days = (now().date() - t.date()).days %}{{ 'Dnes' if days == 0 else 'Včera' if days == 1 else ['V pondělí', 'V úterý', 'Ve středu', 'Ve čtvrtek', 'V pátek', 'V sobotu', 'V neděli'][t.weekday()] if days < 7 else t.day ~ '. ' ~ t.month ~ '.' }} {{ t.strftime('%H:%M') }}{% endif %}
 
 # Druhý řádek karty vysavače (jinja). K dispozici: v (entita vysavače), s (její stav),
 # last (sensor.vacuum_last_clean: čas, nebo unknown před prvním dokončeným úklidem).

@@ -467,16 +467,16 @@ views:
                 media_query: "(max-width: 600px)"
             grid_options:
               columns: full
-          # Four tiles and a Timelapse button. The live dashboards hold these twice, each with the matching
-          # screen visibility condition. Wide screens: separate cards to the right of the camera, filling its
-          # four rows (temperature and humidity 12 columns each, sunrise and sunset 6 each, the button 12).
-          # Phones: the grid below, two tiles per row, then the button. Shown here once, in the phone form.
+          # Two tiles, the sun card and a Timelapse button. The live dashboards hold these twice, each with the
+          # matching screen visibility condition. Wide screens: separate cards to the right of the camera, filling
+          # its four rows (12 columns each). Phones: temperature and humidity side by side in the grid below, then
+          # the sun card and the button full width. Shown here once, in the phone form.
           - type: grid
             columns: 2
             square: false
             grid_options:
               columns: full
-              rows: 2
+              rows: 1
             cards:
               - type: custom:mushroom-template-card
                 entity: sensor.balcony_balcony_temperature_sensor_temperature
@@ -504,22 +504,17 @@ views:
                   {{ 'blue' if states('sensor.balcony_balcony_temperature_sensor_humidity') | is_number else 'grey' }}
                 tap_action:
                   action: more-info
-              - type: custom:mushroom-template-card
-                entity: sun.sun
-                primary: Sunrise
-                secondary: "{{ as_timestamp(state_attr('sun.sun', 'next_rising')) | timestamp_custom('%H:%M') }}"
-                icon: mdi:weather-sunset-up
-                color: amber
-                tap_action:
-                  action: more-info
-              - type: custom:mushroom-template-card
-                entity: sun.sun
-                primary: Sunset
-                secondary: "{{ as_timestamp(state_attr('sun.sun', 'next_setting')) | timestamp_custom('%H:%M') }}"
-                icon: mdi:weather-sunset-down
-                color: amber
-                tap_action:
-                  action: more-info
+          # By day sunrise on the left, sunset on the right and a bar that fills between them; at night the ends
+          # swap and the bar fills until sunrise. Custom card from www/community/sun-progress-card/, resource:
+          # /local/community/sun-progress-card/sun-progress-card.js. The Czech dashboard labels it Východ / Západ.
+          - type: custom:sun-progress-card
+            entity: sun.sun
+            sunrise_label: Sunrise
+            sunset_label: Sunset
+            color: amber
+            grid_options:
+              columns: full
+              rows: 1
           # Opens the timelapse subview (second view, below).
           - type: custom:mushroom-template-card
             primary: Timelapse

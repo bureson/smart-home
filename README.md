@@ -29,6 +29,7 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 | [`scripts/spotify_find.yaml`](scripts/spotify_find.yaml) | Script that looks up a song, artist, album or playlist on Spotify by name |
 | [`scripts/spotify_play_on_tv.yaml`](scripts/spotify_play_on_tv.yaml) | Script that finds music by name and plays it on the TV; also callable by the Czech voice agent |
 | [`www/timelapse/index.html`](www/timelapse/index.html) | The balcony timelapse page, opened from the dashboard's Timelapse button |
+| [`www/community/sun-progress-card/`](www/community/sun-progress-card/sun-progress-card.js) | The dashboard's own custom card: sunrise, sunset and a progress bar between them |
 | [`scripts/pi_power.py`](scripts/pi_power.py) | Reads the Pi 5's supply voltage, power draw and firmware flags for Home Assistant |
 | [`watcher/watch.sh`](watcher/watch.sh) | Runs on a second Pi and sends a push message when Home Assistant stops answering |
 
@@ -53,11 +54,12 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 │  Weather                        │  Balcony                           │
 │  ┌────────┐  now                │  ┌────────┐  temp                  │
 │  │  rain  │  today              │  │  live  │  humidity              │
-│  │  radar │  next four days     │  │        │  sunrise · sunset      │
+│  │  radar │  next four days     │  │        │  sunrise ━━●── sunset  │
 │  └────────┘                     │  └────────┘  [ Timelapse ]         │
 ├─────────────────────────────────┼────────────────────────────────────┤
 │  Vacuum                         │  Raspberry Pi                      │
 │  controls · suction · battery   │  temp · fan · CPU · memory · disk  │
+│                                 │  voltage · uptime · last backup    │
 └─────────────────────────────────┴────────────────────────────────────┘
 ```
 
@@ -69,11 +71,11 @@ Lights, heating, a robot vacuum, the TV, Spotify by voice and a balcony weather 
 | 🛏️ **Bedroom** | Light strip, temperature |
 | 🚪 **Hall** | Thermostat |
 | ⛅ **Weather** | Rain radar map, current conditions and a five-day forecast |
-| 🌇 **Balcony** | Live camera, temperature, humidity, sunrise, sunset, and a button that opens the 6-hour timelapse |
+| 🌇 **Balcony** | Live camera, temperature, humidity, a sun bar running from sunrise to sunset (and from sunset to sunrise at night), and a button that opens the 6-hour timelapse |
 | 🤖 **Vacuum** | Robot vacuum controls, suction, battery, maintenance *(live dashboard only)* |
-| 🍓 **Raspberry Pi** | CPU temperature, fan speed, processor, memory and disk use, supply voltage |
+| 🍓 **Raspberry Pi** | CPU temperature, fan speed, processor, memory and disk use, supply voltage, uptime, and when the last backup succeeded |
 
-📱 **Responsive:** on wide screens the Balcony section shows the live camera on the left, with the four tiles and the Timelapse button beside it. On phones everything stacks: camera, the tiles two per row, then the button. The Weather section works the same way: the radar map on the left with the current conditions and forecast tiles beside it, and on phones the map, the current conditions, then the five days in one row.
+📱 **Responsive:** on wide screens the Balcony section shows the live camera on the left, with the temperature and humidity tiles, the sun bar and the Timelapse button beside it. On phones everything stacks: camera, the two tiles side by side, the sun bar, then the button. The Weather section works the same way: the radar map on the left with the current conditions and forecast tiles beside it, and on phones the map, the current conditions, then the five days in one row.
 
 ## 🎨 Themes
 
@@ -111,6 +113,8 @@ Through HACS:
 - [expander-card](https://github.com/MelleD/lovelace-expander-card), used for the fold-out Lights row in the Living room section
 
 The live system has no HACS. The three cards were copied by hand into `/config/www/community/<card>/` and added as dashboard resources, so they do not update themselves. expander-card is at version 7.5.0.
+
+One card is this repo's own, the [sun bar](#-sun-bar) in the Balcony section. Copy [`www/community/sun-progress-card/sun-progress-card.js`](www/community/sun-progress-card/sun-progress-card.js) to `/config/www/community/sun-progress-card/` and add `/local/community/sun-progress-card/sun-progress-card.js` as a dashboard resource of type JavaScript module. After changing the file, raise the `?v=` number on the resource so browsers load the new version.
 
 </details>
 
@@ -175,6 +179,18 @@ The Weather section shows a rain radar map: on the left half on wide screens, fu
 
 - The map is [Windy](https://www.windy.com)'s embeddable one, loaded by the browser straight from windy.com, so it needs internet access and nothing is installed in Home Assistant.
 - It is centred by the `lat` and `lon` in the card's URL. They are rounded to one decimal, which is enough for a radar map and keeps the exact address out of the URL.
+
+### 🌅 Sun bar
+
+*A custom card, [`sun-progress-card`](www/community/sun-progress-card/sun-progress-card.js), fed by the built-in `sun.sun` entity.*
+
+One card in the Balcony section shows a bar from the last sun event to the next one.
+
+- **By day:** sunrise on the left, sunset on the right. The bar is amber with a sun marker and fills as the day goes by.
+- **At night:** the ends swap, with the sunset that started the night on the left and the coming sunrise on the right. The bar is blue with a moon marker and keeps filling through midnight.
+- Home Assistant only knows the *next* sunrise and sunset. The time on the left is the next one of its kind minus a day, so it can be a minute or two off.
+- The labels and both colours are card options. The Czech dashboard uses the short labels **Východ** and **Západ**, because the full ones leave no room for the bar on a phone.
+- Tapping the card opens the sun's details.
 
 ### 💡 Living room lights
 
@@ -272,12 +288,14 @@ Everything below is recorded in history, so the minutes before a future stop can
 |---|---|
 | `sensor.system_monitor_processor_temperature` | CPU temperature. Settles around 50 °C at idle, where the case fan holds it |
 | `sensor.system_monitor_pwmfan_fan_speed` | Fan speed in rpm. The Pi only runs the fan when warm, so 0 is normal below about 50 °C |
+| `sensor.system_monitor_uptime` | When the Pi last booted. Disabled by default in System Monitor and enabled by hand |
 | `sensor.pi_supply_voltage` | Voltage arriving at the USB-C input, normally about 5.1 V |
 | `sensor.pi_power_draw` | Approximate power the board is using, in watts. USB devices and the fan are not included |
 | `sensor.pi_throttle_flags` | Firmware warning flags. `0x0` is healthy; bit 16 (`0x10000`) means undervoltage has occurred since boot |
 
 - The last three come from [`scripts/pi_power.py`](scripts/pi_power.py), which lives in the config folder as `/config/pi_power.py`. It asks the Pi's firmware the same questions as `vcgencmd pmic_read_adc` and `vcgencmd get_throttled`, and runs every 15 seconds from a `command_line:` block in `configuration.yaml`. The script's header shows the three readings it accepts.
 - On the dashboard the fan card turns red when the fan is stopped while the CPU is above 55 °C, and the voltage card turns amber below 4.9 V and red below 4.75 V.
+- The **Uptime** card shows the time since that boot, for example "7 d 3 h". A small number after an unplanned stop says when the Pi came back.
 - A reading every 15 seconds will not catch a dip of a few milliseconds. The throttle flags and `binary_sensor.raspberry_pi_power_status` are the detectors for that.
 
 ### 🔔 Watcher
@@ -297,11 +315,13 @@ Nothing on the Pi 5 can report that the Pi 5 is down, so the old Pi watches it f
 
 *Home Assistant's built-in backups, with the Google Drive integration as the second location.*
 
-- A full, encrypted backup is made every night at around 05:00: settings, history database and add-ons, about 35 MB.
+- A full, encrypted backup is made every night at around 05:00: settings, history database and add-ons, about 46 MB. The start time moves around by up to an hour from night to night.
 - Each one is stored on the Pi's SD card and in a **Home Assistant** folder in Google Drive. The last 7 are kept in both places; older ones are deleted automatically.
 - The Drive sign-in goes through an OAuth client in the user's own Google Cloud project. Its consent screen must stay **In production**: in Testing mode Google expires the sign-in after 7 days and uploads stop.
 - The encryption key is needed to restore onto a fresh install. It is in the emergency kit under **Settings → System → Backups** and must be kept somewhere other than the Pi.
-- Nothing alerts when a backup or an upload fails.
+- The **Last backup** card in the Raspberry Pi section shows when the last automatic backup succeeded, for example "Today 05:29". It is green while that is under 26 hours old, amber up to 50 hours (one night missed) and red after that. It also turns red and reads "Failed" when the latest attempt did not succeed.
+- The card reads the Backup integration's own sensors (`sensor.backup_last_successful_automatic_backup` and `sensor.backup_last_attempted_automatic_backup`). Whether a backup that was made but failed to upload to Google Drive counts as failed there has not been checked.
+- Nothing sends a push message when a backup or an upload fails; the card has to be looked at.
 
 ## 🍓 Hardware notes
 
